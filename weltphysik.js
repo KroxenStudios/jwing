@@ -1,5 +1,6 @@
 import { hoeheBei } from "./weltdaten.js";
 import { DEKO } from "./dekodaten.js";
+import { kaiMauern } from "./meerdaten.js";
 
 const quatY = winkel => ({ x: 0, y: Math.sin(winkel / 2), z: 0, w: Math.cos(winkel / 2) });
 
@@ -37,5 +38,8 @@ export function baueGelaendeKollision(R, world, d) {
 
 export function baueWeltKollision(R, world, d, meerboden) {
   baueGelaendeKollision(R, world, { ...d, gebaeude: d.gebaeude, felsenKollision: false, deko: [] });
+  for (const { ort, halb } of kaiMauern(d)) {
+    world.createCollider(R.ColliderDesc.cuboid(...halb).setTranslation(...ort).setFriction(0.9));
+  }
   world.createCollider(R.ColliderDesc.cuboid(30000, 1, 30000).setTranslation(0, meerboden - 1, 0).setFriction(0.95));
 }

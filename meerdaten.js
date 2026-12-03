@@ -35,6 +35,16 @@ export function hafenDaten(d) {
   };
 }
 
+export const KAI_TIEFE = 36;
+
+export function kaiMauern(d) {
+  const hf = hafenDaten(d), slip = 20, halb = (hf.breite - slip) / 2;
+  return [-1, 1].map(seite => ({
+    ort: [hf.x + seite * (slip + halb), -2.98, hf.kaiBis + KAI_TIEFE / 2 - 3],
+    halb: [halb, 3, KAI_TIEFE / 2 + 3]
+  }));
+}
+
 export function meerRand(d) {
   const n = d.n, s = d.schritt, hf = hafenDaten(d);
   for (let ix = 0; ix < n; ix++) {
