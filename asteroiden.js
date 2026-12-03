@@ -10,7 +10,7 @@ const streu = (...n) => {
 };
 
 export function brockenIn(i, j, k, sek) {
-  const anzahl = Math.floor(streu(i, j, k, 1) * 1.8);
+  const anzahl = Math.floor(streu(i, j, k, 1) * 1.25);
   const aus = [];
   for (let n = 0; n < anzahl; n++) {
     const z = s => streu(i, j, k, n, s);

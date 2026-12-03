@@ -4,7 +4,8 @@ import { ERDE } from "./planetenliste.js";
 import { lage, reise, welt, hoehe, basisHoehe, globalOrt } from "./weltraum.js";
 import { formPunkte } from "./asteroiden.js";
 
-export const TAG_SEK = 1200;
+import { TAG_SEK } from "./uhrzeit.js";
+export { TAG_SEK };
 const KIPPE = 0.6;
 
 export function sonnenStand(ms) {

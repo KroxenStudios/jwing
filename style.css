@@ -1177,6 +1177,7 @@ body.touch #chatProtokoll { top: 158px; }
 .apStatus { margin: 0; font-size: 12px; color: var(--accent); }
 body.touch .apPanel { top: 158px; left: 6px; width: 224px; box-sizing: border-box; max-height: 34vh; overflow-y: auto; }
 body.touch .apFeld input[type=number] { width: 72px; }
+@media (max-height: 480px) { body.touch .apPanel { top: 46px; left: 116px; max-height: calc(100% - 56px - var(--bar, 130px)); } }
 .reiseTafel { position: absolute; z-index: 6; left: 50%; bottom: 140px; transform: translateX(-50%); padding: 10px 18px; border-radius: 12px; background: #060c18e6; border: 1px solid #4aa8ff88; color: #dcecff; font-weight: 700; white-space: nowrap; }
 .reiseTafel[hidden] { display: none; }
 .apReihe[hidden] { display: none !important; }

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { hoeheBei } from "./weltdaten.js";
-import { WASSER_Y, MEERBODEN, WELT_HALB, WELT_MITTE, hafenDaten, meerRand } from "./meerdaten.js";
+import { WASSER_Y, MEERBODEN, WELT_HALB, WELT_MITTE, KAI_TIEFE, hafenDaten, kaiMauern, meerRand } from "./meerdaten.js";
 import { erzeugeWasser } from "./wasser.js";
 export { WASSER_Y, MEERBODEN, WELT_HALB, WELT_MITTE, hafenDaten, meerRand };
 
@@ -139,10 +139,12 @@ function baueHafen({ d, scene, box, schild, hafenName }) {
   platte.receiveShadow = true;
   scene.add(platte);
 
+  for (const { ort, halb } of kaiMauern(d)) box(new THREE.Vector3(...ort), halb, null, "#9a9fa5");
+  const ufer = hf.kaiBis + KAI_TIEFE;
   for (const sx of [-1, 1]) {
     const x = hf.x + sx * 95;
-    box(new THREE.Vector3(x, -0.25, hf.kaiBis + 44), [3, 0.25, 50], null, "#8a7a63");
-    for (let z = hf.kaiBis + 10; z <= hf.kaiBis + 90; z += 20) {
+    box(new THREE.Vector3(x, -0.25, ufer + 50), [3, 0.25, 50], null, "#8a7a63");
+    for (let z = ufer + 10; z <= ufer + 90; z += 20) {
       for (const px of [-2.6, 2.6]) {
         const pfahl = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 20, 8), new THREE.MeshStandardMaterial({ color: "#5d5143", roughness: 1 }));
         pfahl.position.set(x + px, -10, z);
@@ -151,8 +153,9 @@ function baueHafen({ d, scene, box, schild, hafenName }) {
     }
   }
   for (let x = hf.x - 130; x <= hf.x + 130; x += 20) {
+    if (Math.abs(x - hf.x) < 25) continue;
     const poller = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.38, 0.7, 10), new THREE.MeshStandardMaterial({ color: "#2d3138", roughness: 0.7 }));
-    poller.position.set(x, 0.38, hf.kaiBis - 3);
+    poller.position.set(x, 0.38, ufer - 3);
     scene.add(poller);
   }
   const tafel = schild?.(hafenName, { skala: 12, bg: "rgba(20,60,160,0.92)" });

@@ -88,6 +88,10 @@ export class Partikel {
     this.trag[i * 3] = this.mit?.x || 0; this.trag[i * 3 + 1] = this.mit?.y || 0; this.trag[i * 3 + 2] = this.mit?.z || 0;
   }
 
+  verschiebe(...weg) {
+    for (let i = 0; i < this.n * 3; i++) this.pos[i] += weg[i % 3];
+  }
+
   update(dt) {
     const drag = Math.exp(-dt * 2.2);
     for (let i = 0; i < this.n; i++) {

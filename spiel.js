@@ -29,6 +29,7 @@ import { erzeugeHimmel } from "./fernbild.js";
 import { erzeugePlaneten, erzeugeBodenBild, erzeugeSprung, asteroidenBilder, sonnenStand } from "./tagnacht.js";
 import { rahmenFuer, lage, reise, reisePhase, welt, setzeLage, hoehe as ueberGrund, basisHoehe, imGas, wasserHoehe, bodenUnter, ankerNeu, erzeugeBoden, globalOrt, LICHTJAHR } from "./weltraum.js";
 import { erzeugeAsteroiden, AB_HOEHE, AB_HOEHE_FREMD } from "./asteroiden.js";
+import { erzeugeGrundlicht } from "./grundlicht.js";
 import { erzeugeDeck } from "./deck.js";
 import { erzeugeWolken, schattenAufAlles } from "./wolken.js";
 import { alleInseln } from "./meer.js";
@@ -63,6 +64,7 @@ const TEXTE = {
   "Fernsteuerung beenden (X)": "End remote control (X)",
   "Fernsteuerung an": "Remote control on",
   "Fernsteuerung aus": "Remote control off",
+  "Fernsteuerung: Empfänger fehlt, ist zerstört oder hat keinen Strom": "Remote control: receiver missing, destroyed or without power",
   "Im Fight-Modus gibt es keine Fernsteuerung": "No remote control in fight mode",
   "Schwerelos: Leertaste hoch, Umschalt runter, oder in Blickrichtung laufen": "Weightless: space up, shift down, or move where you look",
   "Stumm": "Muted",
@@ -204,7 +206,7 @@ const TEXTE = {
   "Motor +": "Servo +", "Motor −": "Servo −", "Nicken +": "Pitch +", "Nicken −": "Pitch −", "Rollen +": "Roll +",
   "Rollen −": "Roll −", "Gieren +": "Yaw +", "Gieren −": "Yaw −", "Ruder +": "Rudder +", "Ruder −": "Rudder −",
   "Bremse / Sprung": "Brake / Jump", "Aus/Ein": "Out/In", "Raketen-Treibstoff": "Rocket fuel",
-  "Zum Laden erst in den Baumodus wechseln": "Switch to build mode to load", "Fahrzeug aus dem Konto geladen": "Vehicle loaded from your account", "Fahrzeug geladen": "Vehicle loaded", "du": "you", "Zum Chatten anmelden": "Sign in to chat", "gehört einem registrierten Konto. Du heißt hier „Gast“ – melde dich an oder wähle im Konto einen anderen Namen.": "belongs to a registered account. You are called “Guest” here – sign in or pick another name in your account.", "Auch Werte außerhalb des Reglers sind möglich": "Values outside the slider range are possible too", "Wert auf die zulässige Grenze begrenzt": "Value limited to the allowed maximum", "Ansicht umschalten (C)": "Switch view (C)", "Ansicht: Verfolger": "View: chase", "Ansicht: Verfolger nah": "View: chase close", "Ansicht: Ich-Perspektive": "View: first person", "Raum": "Room", "Raum voll": "Room full", "Du bist vom Moderator stummgeschaltet": "You have been muted by a moderator", "Zum Chatten musst du angemeldet sein": "You need to be signed in to chat", "Zum Chatten bitte anmelden (👤)": "Sign in to chat", "Nachricht (Enter)": "Message (Enter)", "Profil ansehen": "View profile", "Gast ohne Konto": "Guest without account",
+  "Zum Laden erst in den Baumodus wechseln": "Switch to build mode to load", "Fahrzeug aus dem Konto geladen": "Vehicle loaded from your account", "Fahrzeug geladen": "Vehicle loaded", "du": "you", "Zum Chatten anmelden": "Sign in to chat", "gehört einem registrierten Konto. Du heißt hier „Gast“ – melde dich an oder wähle im Konto einen anderen Namen.": "belongs to a registered account. You are called “Guest” here – sign in or pick another name in your account.", "Auch Werte außerhalb des Reglers sind möglich": "Values outside the slider range are possible too", "Wert auf die zulässige Grenze begrenzt": "Value limited to the allowed maximum", "Ansicht umschalten (C)": "Switch view (C)", "Ansicht: Verfolger": "View: chase", "Ansicht: Verfolger nah": "View: chase close", "Ansicht: Ich-Perspektive": "View: first person", "Raum": "Room", "Raum voll": "Room full", "Du wurdest für 12 Stunden aus diesem Raum gesperrt": "You were blocked from this room for 12 hours", "Aus diesem Raum gesperrt": "Blocked from this room", "Du bist vom Moderator stummgeschaltet": "You have been muted by a moderator", "Zum Chatten musst du angemeldet sein": "You need to be signed in to chat", "Zum Chatten bitte anmelden (👤)": "Sign in to chat", "Nachricht (Enter)": "Message (Enter)", "Profil ansehen": "View profile", "Gast ohne Konto": "Guest without account",
   "Offline": "Offline", "Verbinde …": "Connecting …", "Online": "Online",
   "Offline – du kannst trotzdem bauen und fahren": "Offline – you can still build and drive",
   "frei": "free", "Aussteigen (X)": "Get out (X)", "Einsteigen (X)": "Get in (X)", "schwerelos": "weightless", "Weltraum": "space", "Mond": "Moon",
@@ -349,11 +351,14 @@ const nebelFarbe = new THREE.Color("#cdebf5"), hochDunst = new THREE.Color("#4d8
 const sonnenWinkel = new THREE.Vector3(-18, 34, 14).normalize();
 const nachtDunst = new THREE.Color("#03060d"), mondRichtung = new THREE.Vector3(), lichtRichtung = new THREE.Vector3();
 const SONNE_WARM = new THREE.Color(0xfff0d2), MONDLICHT = new THREE.Color(0x8fa8d8), ABENDLICHT = new THREE.Color(0xff9a55);
+const STRAHLER = new THREE.Color(0xfff3dc), STRAHLER_AUS = new THREE.Vector3(0.35, 0.85, 0.4).normalize();
+let zeitVersatz = 0;
 let tagAnteil = 1;
 let inWolke = 0;
 function aktualisiereHimmel(dt) {
   const drueben = reise.an ? null : welt();
   const fort = reise.an || !!drueben;
+  heimat.visible = !fort && !lage.ax && !lage.ay && !lage.az;
   const h = Math.max(0, ueberGrund(camera.position.y));
   const raum = fort ? 1 : smooth(12000, 95000, h);
   const nah = aktiveKamera !== null || ansicht === 2 ? 0.1 : Math.min(0.6, 0.1 + h * 0.002);
@@ -363,7 +368,7 @@ function aktualisiereHimmel(dt) {
     camera.far = fern;
     camera.updateProjectionMatrix();
   }
-  sonnenWinkel.fromArray(sonnenStand(Date.now()));
+  sonnenWinkel.fromArray(sonnenStand(Date.now() + zeitVersatz));
   tagAnteil = smooth(-0.12, 0.2, sonnenWinkel.y);
   scene.fog.color.copy(nebelFarbe).lerp(hochDunst, raum).lerp(nachtDunst, 1 - Math.max(tagAnteil, raum * 0.5));
   scene.fog.near = fort ? 4e7 : 150 + h * 1.2;
@@ -371,7 +376,7 @@ function aktualisiereHimmel(dt) {
   const lufthuelle = drueben?.art === "fest" ? drueben.atmosphaere : null;
   const duenn = lufthuelle ? lufthuelle.dichte * Math.exp(-h / 9000) : 0;
   if (duenn > 0.02) {
-    luftFarbe.set(lufthuelle.farbe).multiplyScalar(0.06 + 0.94 * smooth(-0.15, 0.25, sonnenStand(Date.now())[1]));
+    luftFarbe.set(lufthuelle.farbe).multiplyScalar(0.06 + 0.94 * smooth(-0.15, 0.25, sonnenStand(Date.now() + zeitVersatz)[1]));
     scene.fog.color.copy(luftFarbe);
     scene.fog.near = 60 + h * 2;
     scene.fog.far = 2200 + 26000 / duenn + h * 8;
@@ -413,7 +418,16 @@ function aktualisiereHimmel(dt) {
     sonne.color.copy(MONDLICHT);
     sonne.intensity = 0.09 * (1 - mondRichtung.dot(sonnenWinkel)) * 0.5 * smooth(0.03, 0.12, -sonnenWinkel.y);
   }
-  sonne.position.copy(sonne.target.position).addScaledVector(lichtRichtung, 42);
+  const werkstatt = modus === "bau" && !MENUE.offen() ? 1 - tagAnteil : 0;
+  if (werkstatt > 0.01) {
+    hemi.intensity = Math.max(hemi.intensity, 0.55 * werkstatt);
+    sonne.color.lerp(STRAHLER, werkstatt);
+    sonne.intensity = Math.max(sonne.intensity, 1.9 * werkstatt);
+    sonne.position.copy(sonne.target.position).addScaledVector(werkstatt > 0.5 ? STRAHLER_AUS : lichtRichtung, 42);
+  } else {
+    sonne.position.copy(sonne.target.position).addScaledVector(lichtRichtung, 42);
+  }
+  GRUNDLICHT.takt(camera.position, tagAnteil);
 }
 
 const rauch = new Partikel(scene, 4500, false);
@@ -428,6 +442,9 @@ const world = PH.weiteGrenze(new RAPIER.World({ x: 0, y: -9.81, z: 0 }));
 const planetBoden = erzeugeBoden({ RAPIER, world });
 const deck = erzeugeDeck(RAPIER);
 const asteroiden = erzeugeAsteroiden({ RAPIER, world, dazu: brockenBild.dazu, weg: brockenBild.weg });
+const heimat = new THREE.Group();
+scene.add(heimat);
+const vorDerHeimat = new Set(scene.children);
 
 const LOT_K = 5;
 const LOT_ANZAHL = 20;
@@ -769,7 +786,7 @@ const lotSchilder = [];
 const pylonen = [];
 if (WELTDATEN) meerRand(WELTDATEN);
 baueWelt();
-const meer = WELTDATEN ? baueMeer({ RAPIER, world, scene, box: statischeBox, schild: textSprite, d: WELTDATEN, hafenName: tr("Hafen") }) : null;
+const meer = WELTDATEN ? baueMeer({ RAPIER, world, scene: heimat, box: statischeBox, schild: textSprite, d: WELTDATEN, hafenName: tr("Hafen") }) : null;
 if (WELTDATEN) himmel.setzeKarte(WELTDATEN, {
   inseln: alleInseln(WELTDATEN),
   flaechen: [
@@ -780,7 +797,20 @@ if (WELTDATEN) himmel.setzeKarte(WELTDATEN, {
 });
 
 // häuser (haus.js): feste häuser der spieler, aufgebaut aus state.hs des servers; vor jedem haus ein kleiner parkplatz
-const HAEUSER = erzeugeHaeuser({ scene, world, RAPIER, mat, textSprite });
+for (const o of scene.children.filter(o => !vorDerHeimat.has(o))) heimat.add(o);
+const HAEUSER = erzeugeHaeuser({ scene: heimat, world, RAPIER, mat, textSprite });
+
+const GRUNDLICHT = erzeugeGrundlicht({ gruppe: heimat });
+{
+  const ecken = (p, hx, hz) => [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]].map(([dx, dz]) => {
+    const x = p.x + dx, z = p.z + dz;
+    return new THREE.Vector3(x, Math.max(bodenHoehe(x, z), WELTDATEN ? WASSER_Y : 0), z);
+  });
+  GRUNDLICHT.aufbauen([
+    ...Array.from({ length: LOT_ANZAHL }, (_, i) => ecken(lotPos(i), 29, 29)).flat(),
+    ...lotIds().flatMap(i => ecken(hausPos(i), 20, 28))
+  ]);
+}
 
 const hausKnopf = document.createElement("button");
 hausKnopf.type = "button";
@@ -961,7 +991,7 @@ function interagiere() {
 // wohngegend mit straße, gärten, hecken, laternen und nachbarhäusern (wohngegend.js)
 if (PLAETZE) baueGrundstuecke({ scene, world, RAPIER, mat, plaetze: PLAETZE });
 else baueWohngegend({ scene, world, RAPIER, mat });
-let weltAssetGruppe = WELT?.assets.length ? baueWeltAssets(scene, WELT.assets, bodenHoehe) : null;
+let weltAssetGruppe = WELT?.assets.length ? baueWeltAssets(heimat, WELT.assets, bodenHoehe) : null;
 
 // ort des fahrzeugs: haus (standard: kleiner parkplatz vor dem eigenen haus in der wohngegend), parkplatz (der große auf
 // dem flugplatz) oder hafen. der knopf im baupanel wechselt den ort; gebaut wird dort, wo auch gestartet wird
@@ -2546,15 +2576,30 @@ function empfaenger() {
   return v.plan.parts.find((p, i) => p.t === "fernsteuerung" && !v.zerstoert.has(i) && (!v.angetrieben.size || v.angetrieben.has(v.ana.bodyOf[i]))) || null;
 }
 const lenkt = () => istFahrer() || fern;
+let fussFest = null;
+function haltePosition() {
+  const soll = fern ? fussRb : null;
+  if (fussFest && fussFest !== soll) {
+    try { fussFest.setEnabledTranslations(true, true, true, true); } catch {}
+    fussFest = null;
+  }
+  if (soll && fussFest !== soll) {
+    soll.setEnabledTranslations(false, true, false, true);
+    soll.setLinvel({ x: 0, y: soll.linvel().y, z: 0 }, true);
+    fussFest = soll;
+  }
+}
 function pflegeFernsteuerung() {
-  const da = modus === "fahr" && !istFahrer() && !meinFahrzeug?.tot ? empfaenger() : null;
+  const da = modus === "fahr" && !meinFahrzeug?.tot ? empfaenger() : null;
   const taste = empfaenger()?.k?.taste;
   const gedrueckteTaste = !!taste && angetippt.has(taste) && !tippt();
   if (fern && (!da || fightAktiv() || gedrueckteTaste)) {
     fern = false;
     meldung("Fernsteuerung aus");
-  } else if (!fern && da && gedrueckteTaste) {
+  } else if (!fern && gedrueckteTaste) {
     if (fightAktiv()) return meldung("Im Fight-Modus gibt es keine Fernsteuerung");
+    if (!da) return meldung("Fernsteuerung: Empfänger fehlt, ist zerstört oder hat keinen Strom");
+    if (istFahrer()) steigeAus();
     fern = true;
     fahrKamera.vorher = null;
     fahrKamera.pos.set(0, 0, 0);
@@ -2641,7 +2686,7 @@ function entferneFuss() {
   if (!fussRb) return;
   PH.ignoriere.delete(fussCol.handle);
   world.removeRigidBody(fussRb);
-  fussRb = fussCol = null;
+  fussRb = fussCol = fussFest = null;
   deck.loese();
   PH.avatarZiel.handle = null;
 }
@@ -4504,6 +4549,7 @@ async function freienRaumWaehlen() {
 
 let socket = null;
 let wiederverbinden = 0;
+let gekickt = false;
 const andere = new Map();
 
 let spielerListeKey = "";
@@ -4625,10 +4671,16 @@ async function verbinde() {
     begruesst();
     if (bewussterWechsel) {
       bewussterWechsel = false;
+      gekickt = false;
       wiederverbinden = 0;
       for (const id of [...andere.keys()]) entferneAnderen(id);
       zeigeSpielerZahl();
       verbinde();
+      return;
+    }
+    if (gekickt) {
+      statusEl.textContent = tr("Aus diesem Raum gesperrt");
+      statusEl.dataset.state = "offline";
       return;
     }
     getrenntSeit ||= Date.now();
@@ -4706,6 +4758,7 @@ function empfange(m) {
       }
       for (const id of [...andere.keys()]) if (!da.has(id)) entferneAnderen(id);
       chatItems = Array.isArray(m.chat) ? m.chat : chatItems;
+      zeitVersatz = Number.isFinite(m.tv) ? m.tv : 0;
       fightZustand.fb = Array.isArray(m.fb) ? m.fb : [];
       fightZustand.pt = m.pt && typeof m.pt === "object" ? m.pt : {};
       KR.verarbeite(m);
@@ -4726,6 +4779,16 @@ function empfange(m) {
       break;
     case "nameGeaendert":
       meldung(`„${m.wunsch}“ ${tr("gehört einem registrierten Konto. Du heißt hier „Gast“ – melde dich an oder wähle im Konto einen anderen Namen.")}`, 7000);
+      break;
+    case "befehl":
+      if (typeof m.text === "string") meldung(m.text.slice(0, 160), 4000);
+      if (m.seite === "moderation" && typeof m.name === "string" && /^[a-z0-9_-]{3,20}$/i.test(m.name)) {
+        window.open(`${Konto.basis}/moderation/?u=${encodeURIComponent(m.name)}`, "_blank", "noopener");
+      }
+      break;
+    case "gekickt":
+      gekickt = true;
+      meldung("Du wurdest für 12 Stunden aus diesem Raum gesperrt", 6000);
       break;
     case "chatStumm":
       meldung("Du bist vom Moderator stummgeschaltet");
@@ -5232,6 +5295,7 @@ function versetze([dx, dy, dz], mitnehmen = false) {
   if (fussRb) ruecke(fussRb);
   for (const k of [fahrKamera.pos, fahrKamera.blick, camera.position, fahrKamera.vorher]) if (k) { k.x += dx; k.y += dy; k.z += dz; }
   deck.loese();
+  for (const wolke of [rauch, feuer]) wolke.verschiebe(dx, dy, dz);
   if (mitnehmen) asteroiden.verschiebe([dx, dy, dz]);
   else asteroiden.leere();
   spurLetzte.clear();
@@ -5406,6 +5470,7 @@ function schleife(zeit) {
     for (const i of meinFahrzeug.zerstoert) markiereZerstoert(meineGrafik, i);
   }
   if (schritte) pflegeFernsteuerung();
+  haltePosition();
   if (schritte && modus === "fahr") {
     sitzSicht().plan.parts.forEach((p, i) => {
       if (p.t === "kamera" && angetippt.has(p.k.taste)) aktiveKamera = aktiveKamera === i ? null : i;
@@ -5524,13 +5589,13 @@ function schleife(zeit) {
   }
   scene.updateMatrixWorld();
 
+  rauch.update(dt);
+  feuer.update(dt);
   for (const [id, g] of dauerhaft) emitEffekte("st:" + id, g.plan, g.bild, g.veh.fx, dt);
   if (meinFahrzeug && meineGrafik) emitEffekte("ich", plan, meineGrafik, meinFahrzeug.fx, dt, PH.sitzKoerper(meinFahrzeug)?.rb.linvel());
   for (const r of andere.values()) {
     if (r.m === "fahr" && r.grafik && r.plan) emitEffekte(r.id, r.plan, r.grafik, r.fx, dt);
   }
-  rauch.update(dt);
-  feuer.update(dt);
   const schirmeDa = new Set();
   if (meinFahrzeug && meineGrafik) aktualisiereSchirme("ich", plan, meineGrafik, meinFahrzeug.fx, dt, schirmeDa);
   for (const r of andere.values()) {
@@ -5803,8 +5868,8 @@ function oeffneWeltEditor() {
       start: () => { const p = hausPos(meinLot); return { x: p.x, y: p.y, z: p.z }; },
       speichern: async w => { await Konto.anfrage("PUT", "/admin/world", { data: w }); },
       baueAssets: assets => {
-        if (weltAssetGruppe) scene.remove(weltAssetGruppe);
-        weltAssetGruppe = assets.length ? baueWeltAssets(scene, assets, bodenHoehe) : null;
+        weltAssetGruppe?.removeFromParent();
+        weltAssetGruppe = assets.length ? baueWeltAssets(heimat, assets, bodenHoehe) : null;
         return weltAssetGruppe;
       },
       hauptmenue: () => oeffneHauptmenue()
