@@ -2,6 +2,7 @@ import * as PH from "./physik.js";
 import * as BAU from "./bau.js";
 import * as FK from "./fightkarten.js";
 import { WASSER_Y, MEERBODEN, hafenDaten } from "./meerdaten.js";
+import { seeBei } from "./weltplatz.js";
 import { hoeheBei } from "./weltdaten.js";
 import { baueGelaendeKollision, baueWeltKollision } from "./weltphysik.js";
 import { sitzRechte, filtereEingabe, fremdeEingabe, mischeEingaben } from "./eingabe.js";
@@ -157,7 +158,8 @@ export class RaumPhysik {
       const ein = mischeEingaben([...(f.eingabe ? [f.eingabe] : []), ...f.sitze.values()]);
       PH.schritt(this.world, veh, ein, SCHRITT);
       PH.heliumKraefte(veh, SCHRITT);
-      PH.wasserKraefte(veh, WASSER_Y, SCHRITT);
+      const rumpf = this.seen?.length && veh.bodies[0]?.rb.translation();
+      PH.wasserKraefte(veh, (rumpf ? seeBei(this.seen, rumpf.x, rumpf.z) : null) ?? WASSER_Y, SCHRITT);
     }
     PH.grenzeNachHoehe(this.world, [...this.fahrzeuge.values()].map(f => f.veh.bodies[0]?.rb.translation().y ?? 0));
     this.world.step();

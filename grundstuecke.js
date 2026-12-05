@@ -1,3 +1,4 @@
+import { fundus, stoff } from "./assets/satz.js";
 import * as THREE from "three";
 import { hausPos, briefkastenPos, KELLER_TIEFE, gruben } from "./haus.js";
 import { hoeheBei } from "./weltdaten.js";
@@ -99,17 +100,36 @@ export function baueGrundstuecke({ scene, world, RAPIER, mat, plaetze }) {
   return { hausPos };
 }
 
-// assets (deko und bäume) aus dem welt-editor als gruppe; hoehe(x, z) = geländehöhe. rückgabe die gruppe (zum entfernen: scene.remove)
-export function baueWeltAssets(scene, assets, hoehe) {
+export function baueWeltAssets(scene, assets, hoehe, physik) {
   const gruppe = new THREE.Group();
-  const baeume = [];
+  const baeume = [], ordner = new Map();
   for (const a of assets) {
     if (a.k === "baum") { baeume.push([a.x, a.z, a.s * 3, a.t]); continue; }
+    if (a.k === "mod") { ordner.set(a.t, [...(ordner.get(a.t) || []), a]); continue; }
     const g = baueDeko(a.t, a.s);
     g.position.set(a.x, a.y ?? hoehe(a.x, a.z), a.z);
     g.rotation.y = (a.r * Math.PI) / 180;
     g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
     gruppe.add(g);
+  }
+  for (const [name, stellen] of ordner) {
+    const stueck = fundus.get(name);
+    if (!stueck) continue;
+    const schar = new THREE.InstancedMesh(stueck.geo, stoff, stellen.length);
+    const lage = new THREE.Matrix4(), dreh = new THREE.Quaternion(), oben = new THREE.Vector3(0, 1, 0);
+    stellen.forEach((a, i) => {
+      const wo = new THREE.Vector3(a.x, a.y ?? hoehe(a.x, a.z), a.z);
+      dreh.setFromAxisAngle(oben, (a.r * Math.PI) / 180);
+      schar.setMatrixAt(i, lage.compose(wo, dreh, new THREE.Vector3(a.s, a.s, a.s)));
+      if (!physik || !stueck.fest) return;
+      const kiste = stueck.geo.boundingBox;
+      const mitte = kiste.getCenter(new THREE.Vector3()).multiplyScalar(a.s).applyQuaternion(dreh).add(wo);
+      const halb = kiste.getSize(new THREE.Vector3()).multiplyScalar(a.s / 2);
+      physik.world.createCollider(physik.RAPIER.ColliderDesc.cuboid(halb.x, halb.y, halb.z).setTranslation(mitte.x, mitte.y, mitte.z).setRotation(dreh).setFriction(0.8));
+    });
+    schar.castShadow = schar.receiveShadow = true;
+    schar.frustumCulled = false;
+    gruppe.add(schar);
   }
   if (baeume.length) baueBaeume(baeume, hoehe, gruppe);
   scene.add(gruppe);

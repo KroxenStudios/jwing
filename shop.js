@@ -109,7 +109,7 @@ function effektWahl(p) {
 
 function pakete() {
   const liste = el("div", { class: "shopPakete" });
-  for (const p of daten.packs) {
+  for (const p of daten.packs.filter(p => p.id !== "navigation")) {
     const genug = daten.coins >= p.price;
     liste.append(el("div", { class: "shopPaket" + (p.owned ? " besitz" : "") },
       el("div", {}, el("b", { textContent: p.name[EN() ? 1 : 0] }), el("br"), el("small", { textContent: p.descr[EN() ? 1 : 0] }),

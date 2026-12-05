@@ -344,7 +344,7 @@ export function bereinige(raw, opts = {}) {
 
   for (let p of list) {
     if (Array.isArray(p)) p = ausKompakt(p);
-    if (!p || !TEILE[p.t]) continue;
+    if (typeof p?.t !== "string" || !Object.hasOwn(TEILE, p.t)) continue;
     const x = Math.trunc(Number(p.x)), y = Math.trunc(Number(p.y)), z = Math.trunc(Number(p.z));
     if (![x, y, z].every(Number.isFinite) || !inBauraum(x, y, z)) continue;
     const key = cellKey(x, y, z);
