@@ -20,6 +20,7 @@
   <link rel="stylesheet" href="effekte.css">
   <script src="lang.js"></script>
   <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>
+  <link rel="preload" as="image" href="images/studio-zug.png">
   <link rel="modulepreload" href="lib/rapier.mjs">
   <link rel="modulepreload" href="lib/three.module.js">
   <link rel="modulepreload" href="lib/three.core.js">
@@ -33,7 +34,7 @@
       place-content: center;
       justify-items: center;
       gap: 22px;
-      background: #2b2f34;
+      background: #000;
       transition: opacity 0.55s ease, visibility 0.55s;
     }
 
@@ -44,28 +45,24 @@
     }
 
     .splash-name {
-      color: #e10600;
-      font-size: clamp(32px, 9vw, 84px);
-      font-weight: 900;
-      letter-spacing: 0.08em;
+      width: min(440px, 72vw);
+      height: auto;
       animation: splash-in 0.9s ease both;
     }
 
     .splash-bar {
       width: clamp(180px, 34vw, 360px);
       height: 3px;
-      background: #e1060033;
+      background: #ffffff26;
       overflow: hidden;
     }
 
     .splash-bar i {
       display: block;
-      width: 100%;
+      width: 2%;
       height: 100%;
-      background: #e10600;
-      transform: scaleX(0.02);
-      transform-origin: left;
-      transition: transform 0.7s cubic-bezier(0.2, 0.7, 0.3, 1);
+      background: #fff;
+      transition: width 0.35s ease-out;
     }
 
     .splash-stand {
@@ -76,7 +73,7 @@
 
     .splash button {
       padding: 8px 18px;
-      border: 1px solid #e10600;
+      border: 1px solid #fff;
       border-radius: 6px;
       background: none;
       color: #fff;
@@ -87,11 +84,11 @@
     @keyframes splash-in {
       from {
         opacity: 0;
-        letter-spacing: 0.3em;
+        transform: scaleX(1.18);
       }
       to {
         opacity: 1;
-        letter-spacing: 0.08em;
+        transform: none;
       }
     }
   </style>
@@ -99,7 +96,7 @@
 
 <body class="bau">
   <div class="splash" id="splash">
-    <div class="splash-name">KroxenStudios</div>
+    <img class="splash-name" src="images/studio-zug.png" alt="KroxenStudios">
     <div class="splash-bar"><i></i></div>
     <div class="splash-stand" role="status"></div>
   </div>
@@ -116,14 +113,14 @@
       <strong>Junkwing</strong>
       <span id="status">Verbinde …</span>
       <button id="coinsBtn" type="button" title="Coins und Shop" data-en-title="Coins and shop"><span class="muenze">Shop</span><b id="coinsZahl">–</b></button>
-      <button id="btnTon" type="button" title="Ton an/aus" data-en-title="Sound on/off" aria-label="Ton an/aus" data-en-aria="Sound on/off">Ton</button>
+      <button id="btnPvp" type="button" aria-pressed="false">PvP</button>
+      <button id="btnEinstellungen" type="button" data-en="Settings">Einstellungen</button>
       <button id="btnAnsicht" type="button" hidden title="Ansicht umschalten (C)" aria-label="Ansicht umschalten (C)">Ansicht</button>
-      <a class="hilfeLink" href="hilfe.html" data-en-href="help.html"><span data-en="Help">Spielhilfe</span></a>
       <a class="nurDesktop" href="konto.html" data-en="Account">Konto</a>
-      <a class="nurDesktop" href="../index.html">Waiting Games</a>
       <button id="langBtn" type="button" aria-label="Sprache wechseln / Switch language">DE | EN</button>
     </div>
 
+    <button id="augeBtn" type="button" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M2 12c3-5 6.5-7 10-7s7 2 10 7c-3 5-6.5 7-10 7s-7-2-10-7z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg></button>
     <div id="hint" aria-live="polite"></div>
     <div id="meldung" aria-live="polite"></div>
 
@@ -151,7 +148,6 @@
         <button type="button" id="btnKippen" title="T"><span class="ico">⤵</span><span class="txt" data-en="Tilt (T)">Kippen (T)</span></button>
         <button type="button" id="btnKoerper" title="V"><span class="ico">∞</span><span class="txt" data-en="Connections (V)">Verbindungen (V)</span></button>
         <button type="button" id="btnUndo" title="Strg+Z" data-en-title="Ctrl+Z"><span class="ico">↶</span><span class="txt" data-en="Undo">Rückgängig</span></button>
-        <button type="button" id="btnExport" title="JSON"><span class="ico">⭳</span><span class="txt" data-en="Export">Export</span></button>
         <button type="button" id="btnImport" title="JSON"><span class="ico">⭱</span><span class="txt" data-en="Import">Import</span></button>
         <input type="file" id="importDatei" accept=".json,application/json" hidden>
         <button type="button" id="btnLeeren"><span class="ico">⌫</span><span class="txt" data-en="Clear all">Alles weg</span></button>

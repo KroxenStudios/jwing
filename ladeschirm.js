@@ -7,10 +7,26 @@
   const seit = performance.now();
   let stand = 0, offen = true, dateien = 0, beobachter = null;
 
+  const FACH = "jw-ladestand";
+  let vorher = "";
+
+  try {
+    const rest = JSON.parse(sessionStorage.getItem(FACH));
+    sessionStorage.removeItem(FACH);
+    if (rest && Date.now() - rest.wann < 20000) {
+      schirm.querySelector(".splash-name").style.animation = "none";
+      balken.style.transition = "none";
+      ziehe(rest.weit);
+      vorher = rest.text || "";
+      void balken.offsetWidth;
+      balken.style.transition = "";
+    }
+  } catch {}
+
   function ziehe(anteil) {
     if (anteil <= stand) return;
     stand = anteil;
-    balken.style.transform = `scaleX(${stand})`;
+    balken.style.width = `${stand * 100}%`;
   }
 
   function hilfe(text) {
@@ -36,7 +52,7 @@
   addEventListener("error", bruch, true);
   const geduld = setTimeout(() => hilfe(sag("Das dauert ungewöhnlich lange.", "This is taking unusually long.")), 45000);
 
-  zeile.textContent = sag("Spiel wird geladen", "Loading game");
+  zeile.textContent = vorher || sag("Spiel wird geladen", "Loading game");
   try {
     beobachter = new PerformanceObserver(liste => {
       dateien += liste.getEntries().filter(e => /\.m?js(\?|$)/.test(e.name)).length;
@@ -48,8 +64,9 @@
   window.LADE = {
     stufe(anteil, de, en) {
       beobachter?.disconnect();
+      const neuland = anteil >= stand;
       ziehe(anteil);
-      if (!schirm.querySelector("button")) zeile.textContent = sag(de, en);
+      if (neuland && !schirm.querySelector("button")) zeile.textContent = sag(de, en);
       return new Promise(weiter => {
         setTimeout(weiter, 120);
         requestAnimationFrame(() => setTimeout(weiter));
@@ -66,6 +83,10 @@
         schirm.classList.add("weg");
         setTimeout(() => schirm.remove(), 650);
       }, Math.max(280, 1100 - (performance.now() - seit)));
+    },
+    merke() {
+      if (!offen) return;
+      try { sessionStorage.setItem(FACH, JSON.stringify({ weit: stand, text: zeile.textContent, wann: Date.now() })); } catch {}
     },
     offen: () => offen
   };

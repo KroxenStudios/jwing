@@ -47,10 +47,15 @@ import { startMenue } from "./menue.js";
 import { startEntwickler } from "./entwickler.js";
 import { startPopups, pruefeNachricht } from "./popups.js";
 import { startWerbung } from "./werbung.js";
-import { bereinigeWelt } from "./weltplatz.js";
+import { wendeGelaendeAn, seeBei, bereinigeWelt } from "./weltplatz.js";
 import { ebneGrundstuecke, baueGrundstuecke, baueWeltAssets } from "./grundstuecke.js";
 import { erzeugeWeltEditor } from "./welteditor.js";
-import { Behaelter, erzeugeInventarUi, hash53, neuerCode } from "./inventar.js";
+import { holeGelaende, holeKarte, sichereKarte as sichereWelt, stelleVorigeHer } from "./weltdienst.js";
+import { erzeugeEinstellungen } from "./einstellungen.js";
+import { baueGewaesser, gewaesserTakt, tauchDunst } from "./gewaesserbild.js";
+import { ladeFundus } from "./assets/satz.js";
+import { Behaelter, erzeugeInventarUi, hash53, neuerCode, registriere as registriereDinge } from "./inventar.js";
+import { erzeugeDingEditor } from "./dingeditor.js";
 
 const $ = s => document.querySelector(s);
 
@@ -205,8 +210,8 @@ const TEXTE = {
   "Bauen": "Build", "Neu starten": "Restart", "Aus-/Einsteigen": "Get out/in", "Nebel": "Fog", "Rakete": "Rocket",
   "Motor +": "Servo +", "Motor −": "Servo −", "Nicken +": "Pitch +", "Nicken −": "Pitch −", "Rollen +": "Roll +",
   "Rollen −": "Roll −", "Gieren +": "Yaw +", "Gieren −": "Yaw −", "Ruder +": "Rudder +", "Ruder −": "Rudder −",
-  "Bremse / Sprung": "Brake / Jump", "Aus/Ein": "Out/In", "Raketen-Treibstoff": "Rocket fuel",
-  "Zum Laden erst in den Baumodus wechseln": "Switch to build mode to load", "Fahrzeug aus dem Konto geladen": "Vehicle loaded from your account", "Fahrzeug geladen": "Vehicle loaded", "du": "you", "Zum Chatten anmelden": "Sign in to chat", "gehört einem registrierten Konto. Du heißt hier „Gast“ – melde dich an oder wähle im Konto einen anderen Namen.": "belongs to a registered account. You are called “Guest” here – sign in or pick another name in your account.", "Auch Werte außerhalb des Reglers sind möglich": "Values outside the slider range are possible too", "Wert auf die zulässige Grenze begrenzt": "Value limited to the allowed maximum", "Ansicht umschalten (C)": "Switch view (C)", "Ansicht: Verfolger": "View: chase", "Ansicht: Verfolger nah": "View: chase close", "Ansicht: Ich-Perspektive": "View: first person", "Raum": "Room", "Raum voll": "Room full", "Du wurdest für 12 Stunden aus diesem Raum gesperrt": "You were blocked from this room for 12 hours", "Aus diesem Raum gesperrt": "Blocked from this room", "Du bist vom Moderator stummgeschaltet": "You have been muted by a moderator", "Zum Chatten musst du angemeldet sein": "You need to be signed in to chat", "Zum Chatten bitte anmelden (👤)": "Sign in to chat", "Nachricht (Enter)": "Message (Enter)", "Profil ansehen": "View profile", "Gast ohne Konto": "Guest without account",
+  "Bremse / Sprung": "Brake / Jump", "Aus/Ein": "Out/In", "an": "on", "aus": "off", "Raketen-Treibstoff": "Rocket fuel",
+  "Fahrzeug aus dem Konto geladen": "Vehicle loaded from your account", "Fahrzeug geladen": "Vehicle loaded", "du": "you", "Zum Chatten anmelden": "Sign in to chat", "gehört einem registrierten Konto. Du heißt hier „Gast“ – melde dich an oder wähle im Konto einen anderen Namen.": "belongs to a registered account. You are called “Guest” here – sign in or pick another name in your account.", "Auch Werte außerhalb des Reglers sind möglich": "Values outside the slider range are possible too", "Wert auf die zulässige Grenze begrenzt": "Value limited to the allowed maximum", "Ansicht umschalten (C)": "Switch view (C)", "Ansicht: Verfolger": "View: chase", "Ansicht: Verfolger nah": "View: chase close", "Ansicht: Ich-Perspektive": "View: first person", "Raum": "Room", "Raum voll": "Room full", "Du wurdest für 12 Stunden aus diesem Raum gesperrt": "You were blocked from this room for 12 hours", "Aus diesem Raum gesperrt": "Blocked from this room", "Du bist vom Moderator stummgeschaltet": "You have been muted by a moderator", "Zum Chatten musst du angemeldet sein": "You need to be signed in to chat", "Zum Chatten bitte anmelden (👤)": "Sign in to chat", "Nachricht (Enter)": "Message (Enter)", "Profil ansehen": "View profile", "Gast ohne Konto": "Guest without account",
   "Offline": "Offline", "Verbinde …": "Connecting …", "Online": "Online",
   "Offline – du kannst trotzdem bauen und fahren": "Offline – you can still build and drive",
   "frei": "free", "Aussteigen (X)": "Get out (X)", "Einsteigen (X)": "Get in (X)", "schwerelos": "weightless", "Weltraum": "space", "Mond": "Moon",
@@ -247,7 +252,7 @@ const TEXTE = {
   "Autopilot": "Autopilot", "Reaktionsrad": "Reaction wheel", "Sensor-Kombimodul": "Sensor module",
   "Steuerflächen": "Control surfaces", "alle benutzen": "use all", "nur ausgewählte": "selected only", "keine": "none", "Noch keine Steuerfläche gebaut": "No control surface built yet", "Eigene Taste": "Own key", "Nase hoch": "Nose up", "Nase runter": "Nose down", "Rollen rechts": "Roll right", "Rollen links": "Roll left", "Gieren rechts": "Yaw right", "Gieren links": "Yaw left", "Taste entfernen": "Remove key", "Reaktionsrad benutzen": "Use reaction wheel", "Antriebe benutzen": "Use thrusters", "Gas und Lenkung der Räder": "Wheel throttle and steering", "Regelstärke": "Control strength", "Wendigkeit": "Agility", "Dämpfung": "Damping", "Max. Neigung": "Max. pitch", "Max. Querlage": "Max. bank",
   "Sensorik: alle fünf Sensoren in einem Block (Lidar, Ortungsradar, Gyro, Höhenmesser, G-Kraft), mit demselben Display. Dafür deutlich schwerer. Der Lidar misst in Richtung der Oberseite.": "Sensors: all five sensors in one block (lidar, tracking radar, gyro, altimeter, g-force) with the same display. Much heavier in return. The lidar measures towards the top side.",
-  "Navigation: Kurs, Tempo und Höhe halten, ausrichten und anhalten sind gratis. Zielflug, Routen und Programme kommen mit dem Pack Navigation. Das Panel erscheint beim Fahren.": "Navigation: holding heading, speed and altitude, aligning and stopping are free. Target flight, routes and programs come with the Navigation pack. The panel appears while driving.",
+  "Navigation: Kurs, Tempo und Höhe halten, ausrichten, anhalten, Zielflug, Routen und Programme. Das Panel erscheint beim Fahren.": "Navigation: hold heading, speed and altitude, align, stop, fly to targets, follow routes and run programs. The panel appears while driving.",
   "Navigation: dreht das Fahrzeug auch ohne Luft. Q und E gieren, Pfeiltasten nicken und rollen. In der Luft und im All stabilisiert es von selbst. Mehr Masse braucht mehr Räder.": "Navigation: turns the vehicle even without air. Q and E yaw, arrow keys pitch and roll. In the air and in space it stabilises by itself. More mass needs more wheels.",
   "Motor": "Engine", "Geschütz": "Cannon", "Geschützverschluss": "Cannon breech", "Munitionslager": "Ammo rack",
   "Leistung": "Power", "Kaliber": "Calibre", "Geschossdurchmesser": "Shell diameter", "Fasst": "Holds", "Schuss": "rounds",
@@ -433,8 +438,8 @@ function aktualisiereHimmel(dt) {
 const rauch = new Partikel(scene, 4500, false);
 const feuer = new Partikel(scene, 3000, true);
 
-const weltAnfrage = ladeWeltDaten("welt.json");
-const eigeneWelt = hoechstens(Konto.anfrage("GET", "/world"), 3500).catch(() => null);
+const weltAnfrage = holeGelaende();
+const eigeneWelt = hoechstens(holeKarte(), 7000).catch(() => null);
 window.LADE?.stufe(0.45, "Physik wird gestartet", "Starting physics");
 await Promise.all([freigabe, RAPIER.init()]);
 await window.LADE?.stufe(0.55, "Gelände wird geladen", "Loading terrain");
@@ -590,7 +595,9 @@ function baueWelt() {
   if (WELTDATEN) {
     if (PLAETZE) { ebneGrundstuecke(WELTDATEN, PLAETZE); setzePlaetze(PLAETZE); }   // jedes grundstück eingeebnet (vor dem gelände)
     else flacheWohngegendAb(WELTDATEN);   // eigene, ebene fläche für die wohngegend, weit weg vom flughafen (vor dem gelände)
-    baueGelaende({ d: WELTDATEN, RAPIER, world, scene, box: statischeBox });
+    wendeGelaendeAn(WELTDATEN, WELT?.gelaende);
+    if (WELT?.gelaende || SEEN.length) raeumeUfer(WELTDATEN);
+    gelaendeNetz = baueGelaende({ d: WELTDATEN, RAPIER, world, scene, box: statischeBox });
   } else {
   const wt = wiesenTextur();
   wt.repeat.set(15, 15);
@@ -765,6 +772,20 @@ function baueWelt() {
 }
 
 const WELTDATEN = await weltAnfrage;
+let gelaendeNetz = null, seenBild = null;
+function raeumeUfer(d) {
+  const nass = (x, z) => { const h = hoeheBei(d, x, z); return h < WASSER_Y + 0.4 || h < (seeBei(SEEN, x, z) ?? -1e9) - 0.3; };
+  const baeume = [], arten = [], felsen = [];
+  for (let i = 0; i < d.baeume.length; i += 3) {
+    if (nass(d.baeume[i], d.baeume[i + 1])) continue;
+    baeume.push(d.baeume[i], d.baeume[i + 1], d.baeume[i + 2]);
+    if (d.baumArten) arten.push(d.baumArten[i / 3]);
+  }
+  for (let i = 0; i < d.felsen.length; i += 3) if (!nass(d.felsen[i], d.felsen[i + 1])) felsen.push(d.felsen[i], d.felsen[i + 1], d.felsen[i + 2]);
+  d.baeume = baeume;
+  d.felsen = felsen;
+  if (d.baumArten) d.baumArten = arten;
+}
 // grundstücke und assets aus dem welt-editor (konten-server); ohne sie oder ohne gelände gilt die alte reihe aus 20 grundstücken
 let WELT = null;
 try {
@@ -772,6 +793,15 @@ try {
 } catch {}
 await window.LADE?.stufe(0.65, "Welt wird aufgebaut", "Building the world");
 const PLAETZE = WELT?.plaetze.length && WELTDATEN ? WELT.plaetze : null;
+const SEEN = WELT?.gewaesser || [];
+const teichBei = (x, z) => (lage.welt === "erde" && SEEN.length ? seeBei(SEEN, x, z) : null);
+await ladeFundus((WELT?.assets || []).filter(a => a.k === "mod").map(a => a.t));
+let dinge = WELT?.gegenstaende;
+try {
+  if (WELT) localStorage.setItem("junkwing-dinge", JSON.stringify(dinge || []));
+  else dinge = bereinigeWelt({ format: "junkwing-welt", v: 1, gegenstaende: JSON.parse(localStorage.getItem("junkwing-dinge") || "[]") })?.gegenstaende;
+} catch {}
+registriereDinge(dinge);
 const gebauteKarten = [];
 const bodenHoehe = (x, z) => {
   if (lage.welt !== "erde") return bodenUnter({ x, z });
@@ -804,7 +834,7 @@ const GRUNDLICHT = erzeugeGrundlicht({ gruppe: heimat });
 {
   const ecken = (p, hx, hz) => [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]].map(([dx, dz]) => {
     const x = p.x + dx, z = p.z + dz;
-    return new THREE.Vector3(x, Math.max(bodenHoehe(x, z), WELTDATEN ? WASSER_Y : 0), z);
+    return new THREE.Vector3(x, Math.max(bodenHoehe(x, z), teichBei(x, z) ?? (WELTDATEN ? WASSER_Y : 0)), z);
   });
   GRUNDLICHT.aufbauen([
     ...Array.from({ length: LOT_ANZAHL }, (_, i) => ecken(lotPos(i), 29, 29)).flat(),
@@ -991,7 +1021,8 @@ function interagiere() {
 // wohngegend mit straße, gärten, hecken, laternen und nachbarhäusern (wohngegend.js)
 if (PLAETZE) baueGrundstuecke({ scene, world, RAPIER, mat, plaetze: PLAETZE });
 else baueWohngegend({ scene, world, RAPIER, mat });
-let weltAssetGruppe = WELT?.assets.length ? baueWeltAssets(heimat, WELT.assets, bodenHoehe) : null;
+let weltAssetGruppe = WELT?.assets.length ? baueWeltAssets(heimat, WELT.assets, bodenHoehe, { RAPIER, world }) : null;
+if (SEEN.length) seenBild = baueGewaesser(heimat, SEEN);
 
 // ort des fahrzeugs: haus (standard: kleiner parkplatz vor dem eigenen haus in der wohngegend), parkplatz (der große auf
 // dem flugplatz) oder hafen. der knopf im baupanel wechselt den ort; gebaut wird dort, wo auch gestartet wird
@@ -1153,7 +1184,7 @@ function planAusKonto(text) {
     return;
   }
   if (!neu.parts.length) return;
-  if (modus !== "bau") return meldung("Zum Laden erst in den Baumodus wechseln");
+  if (modus !== "bau") wechsleModus();
   merkeVerlauf();
   plan = neu;
   try { localStorage.setItem(PLAN_KEY, JSON.stringify(BAU.kompakt(plan))); } catch {}
@@ -1386,7 +1417,7 @@ function zielenAktualisieren(dt) {
   if (!zielModus()) { zielKreuz.hidden = true; zielPunktWelt = null; canvas.style.cursor = ""; return; }
   canvas.style.cursor = "crosshair";
   const aktiv = zeiger.size > 0 || (mausAufCanvas && Math.abs(maus.x) <= 1 && Math.abs(maus.y) <= 1);
-  const autoZiel = (touchModus || padAktiv) && fightAktiv() && zeiger.size === 0;
+  const autoZiel = (touchModus || padAktiv) && (fightAktiv() || pvpHier()) && zeiger.size === 0;
   if (autoZiel) {
     const z = naechsterGegner();
     zielPunktWelt = z ? [z[0], z[1], z[2], true] : null;
@@ -1513,13 +1544,6 @@ $("#btnStart").onclick = () => {
   wechsleBauort();
 };
 zeigeStartOrt();
-$("#btnExport").onclick = () => {
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(plan)], { type: "application/json" }));
-  a.download = "bastelkarre.json";
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-};
 $("#btnImport").onclick = () => $("#importDatei").click();
 $("#importDatei").onchange = async e => {
   const datei = e.target.files[0];
@@ -2040,7 +2064,7 @@ function zeigeInspector() {
     nox: "Engines Plus: Taste halten und beim Gasgeben gibt es zusätzliche PS, bis die Flasche leer ist (ein Neustart füllt sie). Braucht einen Motor-Baustein.",
     dock: "Andockstelle: zwei Docks rasten Fläche an Fläche ein. Am Fahrzeug eines anbauen, dann im Autopilot-Panel innerhalb von 200 m auf Andocken drücken.",
     sensormodul: "Sensorik: alle fünf Sensoren in einem Block (Lidar, Ortungsradar, Gyro, Höhenmesser, G-Kraft), mit demselben Display. Dafür deutlich schwerer. Der Lidar misst in Richtung der Oberseite.",
-    autopilot: "Navigation: Kurs, Tempo und Höhe halten, ausrichten und anhalten sind gratis. Zielflug, Routen und Programme kommen mit dem Pack Navigation. Das Panel erscheint beim Fahren.",
+    autopilot: "Navigation: Kurs, Tempo und Höhe halten, ausrichten, anhalten, Zielflug, Routen und Programme. Das Panel erscheint beim Fahren.",
     reaktionsrad: "Navigation: dreht das Fahrzeug auch ohne Luft. Q und E gieren, Pfeiltasten nicken und rollen. In der Luft und im All stabilisiert es von selbst. Mehr Masse braucht mehr Räder.",
     geschuetz: "Rohr eines Geschützes. Es feuert von seinem Verschluss weg (Verschluss an die Rückseite bauen). Kaliber 25–155 mm. Ist das Rohr zerstört, fliegen Geschosse langsamer und streuen mehr.",
     verschluss: "Schiesst durch das Rohr, das an ihm sitzt. Ist das Geschoss dicker als das Kaliber, geht es im Rohr los; ist es dünner, fliegt es langsamer und ungenauer. Bei einem Treffer ist er kaputt, dann geht kein Schuss mehr. Die Geschossart (HE, AP, HEAT) stellst du ein, eine zweite Taste schaltet sie im Spiel um.",
@@ -3094,7 +3118,7 @@ function erzeugeEigenes() {
   const lift = BAU.bodenAbstand(plan, BAU.RAD_TIEFE) + 0.03;
   const start = startBasis(meinLot, lift);
   const serverModus = serverPhysikGewollt();
-  meinFahrzeug = PH.erzeugeFahrzeug(RAPIER, world, plan, { basis: start.basis.toArray(), drehung: start.dreh, verbrauch: verbrauchAn, kampf: fightAktiv(), spielerId: meineId });
+  meinFahrzeug = PH.erzeugeFahrzeug(RAPIER, world, plan, { basis: start.basis.toArray(), drehung: start.dreh, verbrauch: verbrauchAn, kampf: fightAktiv() || pvpHier(), spielerId: meineId });
   KR.mutatorAnwenden(meinFahrzeug);
   meinFahrzeug.serverModus = serverModus;
   if (meinFahrzeug.kampf) meinFahrzeug.schutz = PH.SCHUTZ_ZEIT;
@@ -3184,7 +3208,7 @@ function wechsleModus() {
   $("#tacho").hidden = modus !== "fahr";
   $("#btnNeu").hidden = modus !== "fahr";
   $("#btnAus").hidden = modus !== "fahr";
-  $("#btnAnsicht").hidden = modus !== "fahr";
+  $("#btnAnsicht").hidden = $("#augeBtn").hidden = modus !== "fahr";
   setBtn("#btnModus", modus === "bau" ? "▶" : "◀", tr(modus === "bau" ? "Losfahren" : "Zum Parkplatz"));
   $("#btnModus").blur();
   zeigeHinweis();
@@ -3195,6 +3219,21 @@ $("#btnModus").onclick = wechsleModus;
 
 function fightAktiv() {
   return spielModus === "fight" && BAU.fightVerfuegbar(touchModus);
+}
+let pvpAn = false;
+try { pvpAn = localStorage.getItem("junkwing-pvp") === "1"; } catch {}
+const pvpHier = () => pvpAn && !fightAktiv() && BAU.fightVerfuegbar(touchModus);
+function schaltePvp() {
+  pvpAn = !pvpAn;
+  try { localStorage.setItem("junkwing-pvp", pvpAn ? "1" : "0"); } catch {}
+  zeigePvp();
+  if (modus === "fahr" && !fightAktiv()) neuStarten();
+  meldung(pvpAn ? "PvP an: im Test-Modus treffen sich alle, die PvP an haben" : "PvP aus");
+}
+function zeigePvp() {
+  const k = $("#btnPvp");
+  k.textContent = `PvP: ${tr(pvpAn ? "an" : "aus")}`;
+  k.setAttribute("aria-pressed", String(pvpAn));
 }
 function zeigeSpielModus() {
   const fight = fightAktiv();
@@ -3228,11 +3267,6 @@ function zeigeSpielModus() {
   );
 }
 
-function zeigeTonSchalter() {
-  $("#btnTon").textContent = tr(TON.stufe() === 1 ? "Ton" : TON.stufe() ? "Leise" : "Stumm");
-}
-$("#btnTon").onclick = () => { TON.starte(); TON.schalte(); zeigeTonSchalter(); $("#btnTon").blur(); };
-zeigeTonSchalter();
 
 const bahnMax = 130;
 const bahnLinie = new THREE.Line(
@@ -3421,17 +3455,19 @@ function basisFarbe(id) {
 }
 
 function aktualisiereFight() {
+  const zweikampf = modus === "fahr" && pvpHier();
   const an = modus === "fahr" && fightAktiv();
   const hud = $("#fightHud");
-  hud.hidden = !an;
+  hud.hidden = !an && !zweikampf;
   for (const f of gebauteKarten) for (const v of f.visuell || []) v.g.visible = false;
-  if (!an) return;
-  const f = sichereKarte(fightKarte);
+  if (!an && !zweikampf) return;
+  const f = an ? sichereKarte(fightKarte) : { basen: [] };
   if (!f) return;
   const maxLeben = meinFahrzeug?.leben ?? PH.AVATAR_LEBEN;
   const leben = meinFahrzeug ? Math.max(0, maxLeben - meinFahrzeug.avatarTreffer) : maxLeben;
   let html = `<span class="leben" title="${tr("Leben")}">${"♥".repeat(leben)}<s>${"♥".repeat(maxLeben - leben)}</s></span>`;
   // arena: keine zonen; koenig: nur die aktive zone
+  if (zweikampf) html += "<b>PvP</b>";
   const ka = KR.runde.ka[fightKarte] ?? (FK.KARTEN_MODI[fightKarte] === "arena" ? -2 : -1);
   f.basen.forEach((pos, nr) => {
     if (ka === -2 || (ka >= 0 && ka !== nr)) return;
@@ -3578,7 +3614,7 @@ for (const k of document.querySelectorAll(".modusKachel")) k.onclick = () => set
 zeigeSpielModus();
 $("#btnNeu").onclick = () => { neuStarten(); $("#btnNeu").blur(); };
 $("#btnAus").onclick = () => { ausEinsteigen(); $("#btnAus").blur(); };
-$("#btnAnsicht").onclick = () => { schalteAnsicht(); $("#btnAnsicht").blur(); };
+for (const k of [$("#btnAnsicht"), $("#augeBtn")]) k.onclick = () => { schalteAnsicht(); k.blur(); };
 
 const touchTasten = $("#touchTasten");
 const feuerTasten = new Set(), wechselTasten = new Set();
@@ -3692,7 +3728,7 @@ function baueTastenListe() {
     kb.addEventListener("pointerdown", e => { e.preventDefault(); schalteVerbrauch(); });
     touchTasten.append(kb);
   }
-  if (feuerTasten.size && fightAktiv()) {
+  if (feuerTasten.size && (fightAktiv() || pvpHier())) {
     // ein grosser feuer-knopf statt einzelner schiess-tasten
     const fb = document.createElement("button");
     fb.type = "button";
@@ -3706,7 +3742,7 @@ function baueTastenListe() {
     fb.addEventListener("pointerleave", aus);
     touchTasten.prepend(fb);
   }
-  for (const [k, t] of aktionen) if (!joystickTasten.has(k) && !(fightAktiv() && feuerTasten.has(k))) knopf(k, t);
+  for (const [k, t] of aktionen) if (!joystickTasten.has(k) && !((fightAktiv() || pvpHier()) && feuerTasten.has(k))) knopf(k, t);
 }
 
 function mitSitzRechten(ein) {
@@ -4850,7 +4886,8 @@ function sendePose(sofort = false) {
     }
     msg.sp = meinFahrzeug.sprengReihe;
     msg.fm = meinFahrzeug.kampf;
-    if (msg.fm) {
+    if (msg.fm && !fightAktiv()) msg.pv = true;
+    else if (msg.fm) {
       const f = alleKarten()[fightKarte]?.erzeuge();
       if (f) msg.kb = [fightKarte, ...f.basen.flatMap(([x, z]) => [Math.round(x * 10) / 10, Math.round(z * 10) / 10])];
     }
@@ -5423,13 +5460,14 @@ function schleife(zeit) {
     if (meinFahrzeug) {
       PH.schritt(world, meinFahrzeug, NAVI.steuere(meinFahrzeug, ein, PH.PHYSIK_TAKT), PH.PHYSIK_TAKT);
       PH.heliumKraefte(meinFahrzeug, PH.PHYSIK_TAKT);
-      const see = wasserHoehe();
+      const rumpf = meinFahrzeug.bodies[0]?.rb.translation();
+      const see = wasserHoehe() ?? (rumpf ? teichBei(rumpf.x, rumpf.z) : null);
       if (meer) PH.wasserKraefte(meinFahrzeug, see ?? WASSER_Y, PH.PHYSIK_TAKT);
       if (!meinFahrzeug.serverModus) NAVI.fuehre(meinFahrzeug, PH.PHYSIK_TAKT);
     }
     if (meer && fussRb && fussRb.translation().y < WASSER_Y - 0.3) fussRb.applyImpulse({ x: 0, y: 70 * 9.81 * 1.15 * PH.PHYSIK_TAKT, z: 0 }, true);
-    const fussSee = fussRb && wasserHoehe();
-    if (fussSee && fussRb.translation().y < fussSee - 0.3) fussRb.applyImpulse({ x: 0, y: 70 * 9.81 * 1.15 * PH.schwereAn(fussRb.translation()) * PH.PHYSIK_TAKT, z: 0 }, true);
+    const fussSee = fussRb ? wasserHoehe() ?? teichBei(fussRb.translation().x, fussRb.translation().z) : null;
+    if (fussSee != null && fussRb.translation().y < fussSee - 0.3) fussRb.applyImpulse({ x: 0, y: 70 * 9.81 * 1.15 * PH.schwereAn(fussRb.translation()) * PH.PHYSIK_TAKT, z: 0 }, true);
     if (fussRb && !fussKlettert) deck.pflege(world, fussRb, fussCol, deckBoeden(), FUSS_H, PH.PHYSIK_TAKT);
     {
       const wo = (meinFahrzeug && PH.sitzKoerper(meinFahrzeug)?.rb || fussRb)?.translation();
@@ -5618,6 +5656,8 @@ function schleife(zeit) {
   aktualisiereHimmel(dt);
   NAVI.takt(dt, !MENUE.offen() && !hausEditor?.aktiv() && !fightAktiv());
   if (meer) meer.nachHimmel(camera, scene, lichtRichtung.clone().setY(Math.max(0.06, lichtRichtung.y)), Math.max(0.035, tagAnteil));
+  gewaesserTakt(performance.now() / 1000);
+  if (lage.welt === "erde" && !weltEditor?.aktiv()) tauchDunst(SEEN, camera, scene.fog);
   const kameraRuhig = camera.position.clone();
   if (kameraRuck > 0.002) {
     camera.position.x += zuf(kameraRuck * 2);
@@ -5666,7 +5706,7 @@ function klangTakt(ein, dt) {
     KLANG.eigen({ veh: meinFahrzeug, plan, gas: befehl?.gas || 0, bremse: !!befehl?.bremse, radstand: letzterRadZustand, ruhig: reise.an, sitzt: ichSitz?.o === "ich" }, dt);
   }
   if (fahrt && fussRb && !ichSitz) {
-    const see = wasserHoehe() || (meer && lage.welt === "erde" ? WASSER_Y : null);
+    const see = wasserHoehe() || teichBei(camera.position.x, camera.position.z) || (meer && lage.welt === "erde" ? WASSER_Y : null);
     KLANG.gehen({ rb: fussRb, grund: deck.tempo, klettert: fussKlettert, see }, dt);
   }
   let nr = 0;
@@ -5754,7 +5794,7 @@ document.addEventListener("selectstart", e => {
 });
 setBtn("#btnModus", "▶", tr("Losfahren"));
 setBtn("#btnAus", "⇄", tr("Einsteigen (X)"));
-$("#btnAnsicht").title = $("#btnAnsicht").ariaLabel = tr("Ansicht umschalten (C)");
+$("#btnAnsicht").title = $("#btnAnsicht").ariaLabel = $("#augeBtn").title = $("#augeBtn").ariaLabel = tr("Ansicht umschalten (C)");
 $("#langBtn").innerHTML = EN ? "DE | <b>EN</b>" : "<b>DE</b> | EN";
 $("#langBtn").onclick = () => window.WG && WG.set(EN ? "de" : "en");
 if (window.ResizeObserver) {
@@ -5833,18 +5873,42 @@ function wechsleBauort() {
   baueBauansicht();
   if (modus === "fahr") erzeugeEigenes();
 }
+const EINSTELLUNGEN = erzeugeEinstellungen({
+  ton: { stufe: () => TON.stufe(), setze: v => { TON.starte(); TON.setze(v); } },
+  pvp: { an: () => pvpAn, schalte: schaltePvp },
+  verbrauch: { an: () => verbrauchAn, schalte: schalteVerbrauch },
+  hilfe: () => HILFE.oeffne(),
+  konto: () => $("#kontoBtn")?.click(),
+  sprache: s => window.WG && WG.set(s)
+});
+$("#btnEinstellungen").onclick = () => { $("#hud").hidden = true; EINSTELLUNGEN.oeffne(); };
+$("#btnPvp").onclick = () => { schaltePvp(); $("#btnPvp").blur(); };
+zeigePvp();
+const DINGE = erzeugeDingEditor({
+  welt: () => WELT,
+  sichern: async w => { await sichereWelt(w); WELT = w; },
+  nimm: g => { if (g.punkte) registriereDinge([g]); try { localStorage.setItem("junkwing-dinge", JSON.stringify(WELT?.gegenstaende || [])); } catch {} const rest = INV.gib({ id: g.id, n: 1 }); meldung(rest ? "Inventar voll" : "Liegt im Inventar"); return !rest; },
+  zu: () => oeffneHauptmenue()
+});
 const MENUE = startMenue({
   L: (de, en) => (window.WG ? WG.L(de, en) : de),
   konto: Konto,
   aktionen: {
     spielen: () => $("#btnSpielen").click(),
-    einstellungen: () => $("#menuBtn").click(),
+    einstellungen: () => EINSTELLUNGEN.oeffne(),
     shop: () => $("#btnShop")?.click(),
     hangar: () => document.getElementById("modelleBtn")?.click(),
     haus: () => HAUSWAHL.oeffne(),
     hausBauen: () => oeffneHausEditor(),
     istAdmin: () => Konto.istAdmin(),
     weltEditor: () => oeffneWeltEditor(),
+    dingEditor: () => {
+      if (!Konto.istAdmin()) return meldung("Nur das Konto KroxenStudios darf die Welt bearbeiten");
+      MENUE.schliesse();
+      INV_UI.schliesse();
+      $("#hud").hidden = true;
+      DINGE.oeffne();
+    },
     konto: () => $("#kontoBtn")?.click(),
     hilfe: () => HILFE.oeffne(),
     beimSchliessen: () => { bauKamera.yaw = 0.75; bauKamera.pitch = 0.55; setzeBauZiel(); baueBauansicht(); }
@@ -5857,7 +5921,7 @@ window.addEventListener("krox-stand", () => MENUE.aktualisiereLogin());
 let weltEditor = null;
 function oeffneWeltEditor() {
   if (!Konto.istAdmin()) return meldung("Nur das Konto KroxenStudios darf die Welt bearbeiten");
-  if (!WELTDATEN) return meldung("Ohne Gelände (welt.json) gibt es keinen Welt-Editor");
+  if (!WELTDATEN || !gelaendeNetz) return meldung("Ohne Gelände (welt.json) gibt es keinen Welt-Editor");
   if (modus === "fahr") wechsleModus();
   MENUE.schliesse();
   $("#hud").hidden = true;
@@ -5866,7 +5930,11 @@ function oeffneWeltEditor() {
     schnittstelle: {
       hoehe: (x, z) => bodenHoehe(x, z),
       start: () => { const p = hausPos(meinLot); return { x: p.x, y: p.y, z: p.z }; },
-      speichern: async w => { await Konto.anfrage("PUT", "/admin/world", { data: w }); },
+      speichern: sichereWelt,
+      zurueck: stelleVorigeHer,
+      netz: gelaendeNetz,
+      gelaende: WELTDATEN,
+      gewaesserSichtbar: ja => { seenBild?.weg(); seenBild = ja && SEEN.length ? baueGewaesser(heimat, SEEN) : null; },
       baueAssets: assets => {
         weltAssetGruppe?.removeFromParent();
         weltAssetGruppe = assets.length ? baueWeltAssets(heimat, assets, bodenHoehe) : null;
@@ -5887,9 +5955,9 @@ function oeffneHauptmenue() {
 addEventListener("keydown", e => {
   if (e.key !== "Escape" || e.repeat || tippt()) return;
   if (e.target?.closest?.("input, textarea, select")) return;
-  const stand = () => [MENUE.offen(), !$("#hud").hidden, HAUSWAHL.offen(), hausEditor?.aktiv(), kartenEditor?.aktiv(), weltEditor?.aktiv(), INV_UI.kisteOffen(), !!document.querySelector("[role=dialog].an")].join();
+  const stand = () => [MENUE.offen(), !$("#hud").hidden, HAUSWAHL.offen(), hausEditor?.aktiv(), kartenEditor?.aktiv(), weltEditor?.aktiv(), INV_UI.kisteOffen(), DINGE.offen(), !!document.querySelector("[role=dialog].an")].join();
   const vorher = stand();
-  setTimeout(() => { if (stand() === vorher && !MENUE.offen() && !hausEditor?.aktiv() && !kartenEditor?.aktiv() && !weltEditor?.aktiv()) oeffneHauptmenue(); }, 0);
+  setTimeout(() => { if (stand() === vorher && !MENUE.offen() && !DINGE.offen() && !hausEditor?.aktiv() && !kartenEditor?.aktiv() && !weltEditor?.aktiv()) oeffneHauptmenue(); }, 0);
 }, true);
 {
   const b = document.createElement("button");

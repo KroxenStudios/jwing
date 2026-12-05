@@ -79,16 +79,6 @@ async function ladeModell(m) {
   }
 }
 
-async function alsDatei(m) {
-  try {
-    const d = await Konto.anfrage("POST", `/models/${m.id}/download`);
-    Konto.dateiSpeichern(d.title || m.title, d.data);
-    if (tab !== "pruefen") await ladeListe(true);
-  } catch (e) {
-    setzeHinweis(Konto.fehlerText(e.message));
-  }
-}
-
 async function bildErzeugen(m) {
   try {
     const d = await Konto.anfrage("POST", `/models/${m.id}/download`);
@@ -114,7 +104,6 @@ function zeile(m) {
   if (tab === "pruefen") {
     knoepfe.push(
       el("button", { type: "button", textContent: L("Ansehen", "View"), onclick: () => ladeModell(m) }),
-      el("button", { type: "button", textContent: "⭳", title: L("Als Datei speichern", "Save as file"), ariaLabel: L("Als Datei speichern", "Save as file"), onclick: () => alsDatei(m) }),
       el("button", { type: "button", class: "primaer", textContent: L("Freigeben", "Approve"), onclick: () => entscheide(m, "approve") }),
       el("button", { type: "button", textContent: L("Ablehnen", "Reject"), onclick: () => entscheide(m, "reject") })
     );
@@ -126,7 +115,6 @@ function zeile(m) {
     if (tab !== "meine" && Konto.angemeldet() && m.uploader.toLowerCase() !== String(Konto.benutzer()).toLowerCase()) {
       knoepfe.push(el("button", { type: "button", textContent: "⚑", title: L("Melden", "Report"), ariaLabel: L("Melden", "Report"), onclick: () => oeffneMelden({ kind: "model", name: m.uploader, ref: m.id }) }));
     }
-    knoepfe.push(el("button", { type: "button", textContent: "⭳", title: L("Als Datei speichern", "Save as file"), ariaLabel: L("Als Datei speichern", "Save as file"), onclick: () => alsDatei(m) }));
     if (tab === "meine" || Konto.istAdmin()) {
       knoepfe.push(el("button", { type: "button", textContent: "🗑", ariaLabel: L("Löschen", "Delete"), onclick: async () => {
         if (!confirm(L(`„${m.title}“ löschen?`, `Delete "${m.title}"?`))) return;

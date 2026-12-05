@@ -17,6 +17,16 @@ export const GEGENSTAENDE = {
   notiz: { de: () => "Notiz", en: () => "Note", kurz: "Notiz", kurzEn: "Note", stack: 1, farbe: "#e8e4dc" }
 };
 export const GEGENSTAND_IDS = Object.keys(GEGENSTAENDE);
+const URBESTAND = new Set(GEGENSTAND_IDS);
+export const eingebaut = id => URBESTAND.has(id);
+
+export function registriere(liste) {
+  for (const g of liste || []) {
+    const bild = { kante: g.kante, toene: g.toene, punkte: g.punkte };
+    if (URBESTAND.has(g.id)) { GEGENSTAENDE[g.id].bild = bild; continue; }
+    GEGENSTAENDE[g.id] = { de: () => g.de, en: () => g.en, kurz: g.de.slice(0, 8), kurzEn: g.en.slice(0, 8), stack: g.stapel, farbe: g.toene[0] || "#8a949e", bild };
+  }
+}
 
 // hash eines codes (cyrb53, 53 bit): beide seiten (client, server) rechnen gleich. ein test vergleicht sie
 export function hash53(text, seed = 0) {
@@ -34,7 +44,7 @@ export const neuerCode = () => Array.from({ length: 12 }, () => "abcdefghijklmno
 
 // ein gegenstand: { id, n, d } (d nur bei schlüsseln: { code, lot?, name? }). bereinigt auf bekannte werte, null bei unbrauchbarem
 export function bereinigeGegenstand(roh) {
-  if (!roh || typeof roh !== "object" || !GEGENSTAENDE[roh.id]) return null;
+  if (!roh || typeof roh !== "object" || !Object.hasOwn(GEGENSTAENDE, roh.id)) return null;
   const art = GEGENSTAENDE[roh.id];
   const n = Math.floor(Number(roh.n));
   const aus = { id: roh.id, n: Number.isFinite(n) ? Math.min(art.stack, Math.max(1, n)) : 1 };
@@ -132,6 +142,21 @@ export const darstellung = (g, en = false) => {
 // oberfläche: ein rundes, glasartiges menü (taste i) mit den 9 slots im kreis; standardmäßig ist nichts auf dem bildschirm.
 // öffnet man eine truhe, erscheint ihr rad neben dem des inventars
 // ---------------------------------------------------------------------------
+const gemalt = new WeakMap();
+export function bildAdresse(bild) {
+  if (!gemalt.has(bild)) {
+    const flaeche = Object.assign(document.createElement("canvas"), { width: bild.kante, height: bild.kante });
+    const stift = flaeche.getContext("2d");
+    [...bild.punkte].forEach((z, i) => {
+      if (z === ".") return;
+      stift.fillStyle = bild.toene[parseInt(z, 36)];
+      stift.fillRect(i % bild.kante, Math.floor(i / bild.kante), 1, 1);
+    });
+    gemalt.set(bild, flaeche.toDataURL());
+  }
+  return gemalt.get(bild);
+}
+
 const el = (tag, props = {}, ...kinder) => {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
@@ -164,7 +189,7 @@ export function erzeugeInventarUi({ inv, L, en = () => false, aktionen = {} }) {
         title: g ? text(g) : L("leer", "empty"),
         onclick: () => beiKlick(i),
         onpointerenter: () => { tipp = g ? text(g) : ""; mitte.textContent = tipp || titel; }
-      }, el("i", {}), el("b", {}, art ? (globalThis.window?.WG?.lang === "en" ? art.kurzEn : art.kurz) : ""), g && g.n > 1 ? el("span", {}, String(g.n)) : "", el("u", {}, String(i + 1)));
+      }, art?.bild ? el("i", { class: "pixel", style: `background-image:url(${bildAdresse(art.bild)})` }) : el("i", {}), el("b", {}, art ? (globalThis.window?.WG?.lang === "en" ? art.kurzEn : art.kurz) : ""), g && g.n > 1 ? el("span", {}, String(g.n)) : "", el("u", {}, String(i + 1)));
       return b;
     });
     const mitte = el("div", { class: "radMitte" }, titel);
