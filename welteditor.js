@@ -5,6 +5,7 @@ import * as W from "./weltplatz.js";
 import { fundus, ladeFundus } from "./assets/satz.js";
 import { erzeugeGelaendeWerkzeug } from "./gelaendewerkzeug.js";
 import { erzeugeGewaesserWerkzeug } from "./gewaesserwerkzeug.js";
+import { erzeugeStandTafel } from "./kartenstaende.js";
 
 // welt-editor (nur für das konto kroxenstudios): grundstücke und assets in der echten welt setzen. es gibt keine eigene szene: der editor
 // fliegt mit einer dev-kamera durch die welt des spiels (scene, camera) und zeichnet nur seine hilfen dazu. gespeichert wird auf dem
@@ -178,10 +179,14 @@ export function erzeugeWeltEditor({ scene, camera, renderer, schnittstelle }) {
   const merke = () => { geaendert = true; };
   const gelaende = erzeugeGelaendeWerkzeug({ el, regler: schieber, d: gelaendeDaten, netz, hoehe: schnittstelle.hoehe, melde: meldung, geaendert: () => { geaendert = gelaendeNeu = true; baueAssets(); baueHilfen(); } });
   const gewaesser = erzeugeGewaesserWerkzeug({ el, regler: schieber, scene, welt: () => welt, hoehe: schnittstelle.hoehe, melde: meldung, geaendert: merke, ausheben: (see, tiefe) => gelaende.hebeAus(see, tiefe) });
-  const fachwerk = () => ({ gelaende, wasser: gewaesser })[werkzeug];
+  const staende = erzeugeStandTafel({
+    el, dienst: schnittstelle.staende, pruefe: W.bereinigeWelt, melde: meldung, offeneAenderung: () => geaendert,
+    einspielen: fremd => sende(fremd), fertig: () => { geaendert = false; location.reload(); }
+  });
+  const fachwerk = () => ({ gelaende, wasser: gewaesser, staende })[werkzeug];
 
   const knoepfe = new Map();
-  for (const [id, de, en] of [["platz", "Grundstück setzen", "Place plot"], ["asset", "Asset setzen", "Place asset"], ["waehlen", "Auswählen", "Select"], ["gelaende", "Gelände formen", "Shape terrain"], ["wasser", "Gewässer", "Water"]]) {
+  for (const [id, de, en] of [["platz", "Grundstück setzen", "Place plot"], ["asset", "Asset setzen", "Place asset"], ["waehlen", "Auswählen", "Select"], ["gelaende", "Gelände formen", "Shape terrain"], ["wasser", "Gewässer", "Water"], ["staende", "Versionen und Sicherung", "Versions and backup"]]) {
     const b = el("button", { type: "button", onclick: () => waehle(id) }, L(de, en));
     knoepfe.set(id, b);
     links.append(b);
@@ -189,6 +194,7 @@ export function erzeugeWeltEditor({ scene, camera, renderer, schnittstelle }) {
   function waehle(w) {
     gelaende.verlasse();
     if (werkzeug === "wasser") gewaesser.verlasse();
+    staende.verlasse();
     werkzeug = w;
     verschieben = false;
     hit = null;
@@ -203,7 +209,6 @@ export function erzeugeWeltEditor({ scene, camera, renderer, schnittstelle }) {
     el("h3", {}, L("Welt", "World")),
     el("div", { class: "hilfe" }, L("Rechte Maustaste halten: umsehen · WASD fliegen · Q/E runter/hoch · Umschalt schnell · Rad: Tempo", "Hold right mouse: look · WASD fly · Q/E down/up · Shift fast · wheel: speed")),
     el("button", { type: "button", class: "primaer", onclick: () => speichern() }, L("Speichern (Server)", "Save (server)")),
-    el("button", { type: "button", onclick: () => zurueckHolen() }, L("Vorige Version herstellen", "Restore previous version")),
     el("button", { type: "button", onclick: () => schliesse(true) }, "← " + L("Hauptmenü", "Main menu")));
 
   function schieber(text, wert, lo, hi, schritt, bei) {
@@ -255,25 +260,28 @@ export function erzeugeWeltEditor({ scene, camera, renderer, schnittstelle }) {
       }
       const sauber = W.bereinigeWelt(welt);
       if (!sauber) return meldung(L("Die Welt ist ungültig.", "The world is invalid."), true);
-      await schnittstelle.speichern(sauber);
-      geaendert = false;
-      meldung(L("Gespeichert. Das Spiel lädt neu …", "Saved. The game reloads …"));
-      setTimeout(() => location.reload(), 900);
+      await sende(sauber);
     } catch (e) { meldung(L("Speichern fehlgeschlagen: ", "Saving failed: ") + (e?.message || e), true); }
+  }
+
+  async function sende(fertigeWelt, erzwingen) {
+    try {
+      const antwort = await schnittstelle.speichern(fertigeWelt, erzwingen);
+      geaendert = false;
+      meldung(antwort?.gemischt ? L("Mit der Änderung von jemand anderem zusammengeführt. Das Spiel lädt neu …", "Merged with someone else's change. The game reloads …") : L("Gespeichert. Das Spiel lädt neu …", "Saved. The game reloads …"));
+      setTimeout(() => location.reload(), antwort?.gemischt ? 2600 : 900);
+    } catch (e) {
+      const d = e?.daten;
+      if (d?.error !== "veraltet" || !d.stand) return meldung(L("Speichern fehlgeschlagen: ", "Saving failed: ") + (e?.message || e), true);
+      const worum = Object.entries(d.streit || {}).map(([fach, n]) => `${fach}: ${n}`).join(", ");
+      if (confirm(L(`${d.wer || "Jemand"} hat inzwischen gespeichert (#${d.stand})${worum ? `, beide haben dasselbe geändert (${worum})` : ""}.\nMit deinem Stand überschreiben? Die andere Version bleibt in der Liste.`, `${d.wer || "Someone"} saved in the meantime (#${d.stand})${worum ? `, you both changed the same things (${worum})` : ""}.\nOverwrite with yours? The other version stays in the list.`))) return sende(fertigeWelt, d.stand);
+      meldung(L("Nicht gespeichert. Deine Änderungen sind noch hier.", "Not saved. Your changes are still here."), true);
+    }
   }
 
   // ---------------------------------------------------------------------------
   // eingabe und kamera
   // ---------------------------------------------------------------------------
-  async function zurueckHolen() {
-    if (!confirm(L("Die vorige gespeicherte Version der Karte für alle wiederherstellen?", "Restore the previously saved map version for everyone?"))) return;
-    try {
-      await schnittstelle.zurueck();
-      geaendert = false;
-      location.reload();
-    } catch (e) { meldung(e?.message || String(e), true); }
-  }
-
   const flaeche = renderer.domElement;
   const imFeld = t => !!(t && t.closest && t.closest("input, textarea, select"));
   function ptrDown(ev) {

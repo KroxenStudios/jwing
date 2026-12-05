@@ -7,6 +7,7 @@ import {
   fahrzeugGrafik, teilModell, trenneGrafik, setzeRaeder, geistModell, schirmModell, spielfigur, figurAktualisieren, setzeSitzen, textSprite, namensSprite, aktualisiereNamen, entsorge, mat, teilVonTreffer, faerbeInstanz
 } from "./teile3d.js";
 import { lookAus } from "./look.js";
+import { erzeugeAbzug } from "./abzug.js";
 import { Partikel } from "./partikel.js";
 import { ladeWeltDaten, baueGelaende, hoeheBei } from "./gelaende.js";
 import { meerRand, baueMeer, hafenStart, WASSER_Y } from "./meer.js";
@@ -50,7 +51,7 @@ import { startWerbung } from "./werbung.js";
 import { wendeGelaendeAn, seeBei, bereinigeWelt } from "./weltplatz.js";
 import { ebneGrundstuecke, baueGrundstuecke, baueWeltAssets } from "./grundstuecke.js";
 import { erzeugeWeltEditor } from "./welteditor.js";
-import { holeGelaende, holeKarte, sichereKarte as sichereWelt, stelleVorigeHer } from "./weltdienst.js";
+import { holeGelaende, holeKarte, sichereKarte as sichereWelt, kartenStaende } from "./weltdienst.js";
 import { erzeugeEinstellungen } from "./einstellungen.js";
 import { baueGewaesser, gewaesserTakt, tauchDunst } from "./gewaesserbild.js";
 import { ladeFundus } from "./assets/satz.js";
@@ -101,6 +102,7 @@ const TEXTE = {
   "Ring": "Ring",
   "Schrottplatz": "Scrapyard",
   "Leben": "Lives",
+  "Direkt getroffen": "Direct hit",
   "Dreimal getroffen": "Hit three times",
   "Fahrzeug zerrissen": "Vehicle torn apart",
   "Block": "Block", "Glas": "Glass","Stufe (halb)": "Slab (half)", "Schräge": "Wedge", "Eckschräge": "Corner wedge", "Sitz": "Seat",
@@ -327,6 +329,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.domElement.id = "scene";
 game.prepend(renderer.domElement);
 const canvas = renderer.domElement;
+const entwickle = erzeugeAbzug(renderer);
 
 const hemi = new THREE.HemisphereLight(0xcfeaff, 0x5a5f55, 1.6);
 scene.add(hemi);
@@ -3120,6 +3123,7 @@ function erzeugeEigenes() {
   const serverModus = serverPhysikGewollt();
   meinFahrzeug = PH.erzeugeFahrzeug(RAPIER, world, plan, { basis: start.basis.toArray(), drehung: start.dreh, verbrauch: verbrauchAn, kampf: fightAktiv() || pvpHier(), spielerId: meineId });
   KR.mutatorAnwenden(meinFahrzeug);
+  meinFahrzeug.einSchuss = pvpHier();
   meinFahrzeug.serverModus = serverModus;
   if (meinFahrzeug.kampf) meinFahrzeug.schutz = PH.SCHUTZ_ZEIT;
   serverAbbild = { puffer: [], spN: 0, angewendet: new Set(), start: performance.now(), verlauf: [], zug: null, versatz: { x: 0, y: 0, z: 0 } };
@@ -3144,7 +3148,7 @@ function pflegeTod(dt) {
   if (modus !== "fahr" || !meinFahrzeug?.tot) { todTimer = null; return; }
   if (todTimer === null) {
     todTimer = 3;
-    meldung(meinFahrzeug.tot === "treffer" ? tr("Dreimal getroffen") : meinFahrzeug.tot === "arena" ? tr("Arena verlassen") : tr("Fahrzeug zerrissen"));
+    meldung(meinFahrzeug.tot === "treffer" ? tr(meinFahrzeug.einSchuss ? "Direkt getroffen" : "Dreimal getroffen") : meinFahrzeug.tot === "arena" ? tr("Arena verlassen") : tr("Fahrzeug zerrissen"));
     if (fightAktiv() && socket?.readyState === WebSocket.OPEN) {
       const von = Date.now() - meinFahrzeug.taeterZeit < 15000 ? meinFahrzeug.letzterTaeter : null;
       socket.send(JSON.stringify({ type: "kill", von }));
@@ -3465,7 +3469,7 @@ function aktualisiereFight() {
   if (!f) return;
   const maxLeben = meinFahrzeug?.leben ?? PH.AVATAR_LEBEN;
   const leben = meinFahrzeug ? Math.max(0, maxLeben - meinFahrzeug.avatarTreffer) : maxLeben;
-  let html = `<span class="leben" title="${tr("Leben")}">${"♥".repeat(leben)}<s>${"♥".repeat(maxLeben - leben)}</s></span>`;
+  let html = zweikampf ? "" : `<span class="leben" title="${tr("Leben")}">${"♥".repeat(leben)}<s>${"♥".repeat(maxLeben - leben)}</s></span>`;
   // arena: keine zonen; koenig: nur die aktive zone
   if (zweikampf) html += "<b>PvP</b>";
   const ka = KR.runde.ka[fightKarte] ?? (FK.KARTEN_MODI[fightKarte] === "arena" ? -2 : -1);
@@ -5670,6 +5674,7 @@ function schleife(zeit) {
   aktualisiereZiel();
   klangTakt(ein, dt);
   zeichne();
+  entwickle();
   camera.position.copy(kameraRuhig);
 }
 
@@ -5931,7 +5936,7 @@ function oeffneWeltEditor() {
       hoehe: (x, z) => bodenHoehe(x, z),
       start: () => { const p = hausPos(meinLot); return { x: p.x, y: p.y, z: p.z }; },
       speichern: sichereWelt,
-      zurueck: stelleVorigeHer,
+      staende: kartenStaende,
       netz: gelaendeNetz,
       gelaende: WELTDATEN,
       gewaesserSichtbar: ja => { seenBild?.weg(); seenBild = ja && SEEN.length ? baueGewaesser(heimat, SEEN) : null; },
