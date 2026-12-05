@@ -17,12 +17,12 @@ async function ruf(pfad, methode = "GET", inhalt) {
   try { ausweis = localStorage.getItem("krox-token"); } catch {}
   const antwort = await fetch(BASIS + pfad, {
     method: methode,
-    signal: AbortSignal.timeout(methode === "GET" ? 3200 : 15000),
-    headers: { ...(inhalt ? { "content-type": "application/json" } : {}), ...(ausweis && methode !== "GET" ? { authorization: "Bearer " + ausweis } : {}) },
+    signal: AbortSignal.timeout(pfad === "/karte" && methode === "GET" ? 3200 : 15000),
+    headers: { ...(inhalt ? { "content-type": "application/json" } : {}), ...(ausweis && (pfad !== "/karte" || methode !== "GET") ? { authorization: "Bearer " + ausweis } : {}) },
     body: inhalt ? JSON.stringify(inhalt) : undefined
   });
   const daten = await antwort.json().catch(() => ({}));
-  if (!antwort.ok) throw new Error(daten.error || String(antwort.status));
+  if (!antwort.ok) throw Object.assign(new Error(daten.error || String(antwort.status)), { daten });
   return daten;
 }
 
@@ -39,17 +39,26 @@ const KLARTEXT = {
   veraltet: ["Jemand anderes hat inzwischen gespeichert. Bitte neu laden.", "Someone else saved in the meantime. Please reload."],
   verboten: ["Dieses Konto darf die Karte nicht ändern.", "This account may not change the map."],
   welt_ungueltig: ["Die Karte ist ungültig.", "The map is invalid."],
-  zu_gross: ["Die Karte ist zu groß geworden.", "The map has grown too large."]
+  zu_gross: ["Die Karte ist zu groß geworden.", "The map has grown too large."],
+  version_fehlt: ["Diese Version gibt es nicht mehr.", "That version no longer exists."],
+  zu_viele_fest: ["Mehr als 10 Versionen lassen sich nicht festhalten.", "No more than 10 versions can be pinned."]
 };
-const verstaendlich = fehler => new Error(KLARTEXT[fehler.message] ? (window.WG ? WG.L(...KLARTEXT[fehler.message]) : KLARTEXT[fehler.message][0]) : "junkwing-worker: " + fehler.message);
+const verstaendlich = fehler => Object.assign(new Error(KLARTEXT[fehler.message] ? (window.WG ? WG.L(...KLARTEXT[fehler.message]) : KLARTEXT[fehler.message][0]) : "junkwing-worker: " + fehler.message), { daten: fehler.daten });
+const klar = versprechen => versprechen.catch(e => { throw verstaendlich(e); });
 
-export async function sichereKarte(welt) {
+export async function sichereKarte(welt, erzwingen) {
   if (stand === null) throw new Error(window.WG ? WG.L("Der Karten-Server war beim Laden nicht erreichbar. Bitte neu laden.", "The map server was unreachable while loading. Please reload.") : "Karten-Server nicht erreichbar");
-  try { stand = (await ruf("/karte", "PUT", { data: welt, stand })).stand; }
-  catch (e) { throw verstaendlich(e); }
+  const d = await klar(ruf("/karte", "PUT", { data: welt, stand, erzwingen }));
+  stand = d.stand;
+  return d;
 }
 
-export async function stelleVorigeHer() {
-  try { stand = (await ruf("/karte/zurueck", "POST", { stand })).stand; }
-  catch (e) { throw verstaendlich(e); }
-}
+export const kartenStaende = {
+  versionen: () => klar(ruf("/karte/versionen")),
+  version: nr => klar(ruf("/karte/version?nr=" + Number(nr))),
+  halte: (nr, fest, notiz) => klar(ruf("/karte/fest", "POST", { nr, fest, notiz })),
+  async zurueck(ziel) {
+    const { spitze } = await this.versionen();
+    stand = (await klar(ruf("/karte/zurueck", "POST", { stand: spitze, ziel }))).stand;
+  }
+};

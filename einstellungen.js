@@ -36,7 +36,7 @@ export function erzeugeEinstellungen({ ton, pvp, verbrauch, hilfe, konto, sprach
         zeile(L("Lautstärke", "Volume"), L("Motoren, Knälle, Wind und Wasser.", "Engines, blasts, wind and water."),
           ...[[1, L("An", "On")], [0.45, L("Leise", "Quiet")], [0, L("Aus", "Off")]].map(([wert, name]) => knopf(name, () => ton.setze(wert), ton.stufe() === wert)))),
       gruppe(L("Spiel", "Game"),
-        zeile("PvP", L("Im Test-Modus: dein Fahrzeug nimmt Schaden und kann andere treffen, die PvP auch an haben.", "In test mode: your vehicle takes damage and can hit others who have PvP on too."), ...schalter(pvp.an(), pvp.schalte)),
+        zeile("PvP", L("Im Test-Modus: dein Fahrzeug nimmt Schaden und kann andere treffen, die PvP auch an haben. Keine Leben: ein direkter Treffer auf Sitz oder Figur und es ist vorbei.", "In test mode: your vehicle takes damage and can hit others who have PvP on too. No lives: one direct hit on seat or character ends it."), ...schalter(pvp.an(), pvp.schalte)),
         zeile(L("Treibstoffverbrauch", "Fuel use"), L("Aus: der Tank bleibt voll.", "Off: the tank stays full."), ...schalter(verbrauch.an(), verbrauch.schalte))),
       gruppe(L("Spielhilfe", "Help"),
         zeile(L("Kurz erklärt", "Quick guide"), L("Passend zu deinem Gerät und dem, was du gebaut hast.", "Matched to your device and what you built."), knopf(L("Öffnen", "Open"), hilfe), verweis)),

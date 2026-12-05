@@ -1186,7 +1186,7 @@ export function pruefeTod(veh) {
 export function avatarGetroffen(veh) {
   if (!veh.kampf || veh.tot || veh.schutz > 0) return false;
   veh.avatarTreffer++;
-  if (veh.avatarTreffer >= veh.leben) toete(veh, "treffer");
+  if (veh.einSchuss || veh.avatarTreffer >= veh.leben) toete(veh, "treffer");
   return true;
 }
 
