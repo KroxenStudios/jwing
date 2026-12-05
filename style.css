@@ -990,15 +990,28 @@ body.touch #sensorHud { top: 44px; right: 6px; bottom: auto; flex-wrap: nowrap; 
 #menueTint { position: fixed; inset: 0; z-index: 38; pointer-events: none; opacity: 0; transition: opacity 0.7s ease;
   background: linear-gradient(90deg, rgba(10, 14, 20, 0.82) 0%, rgba(10, 14, 20, 0.55) 38%, rgba(10, 14, 20, 0.12) 100%); }
 #menueTint.an { opacity: 1; }
-#hauptmenue { position: fixed; left: 0; top: 0; bottom: 0; z-index: 40; width: min(340px, 88vw); box-sizing: border-box; padding: 28px 22px; display: flex; flex-direction: column; gap: 18px;
-  overflow: auto; color: #f2f4f7; font-family: system-ui, sans-serif; opacity: 0; transform: translateX(-24px); transition: opacity 0.7s ease, transform 0.7s ease; }
+#hauptmenue { position: fixed; left: 0; top: 0; bottom: 0; z-index: 40; width: min(264px, 82vw); box-sizing: border-box; padding: 56px 16px 16px; display: flex; flex-direction: column; gap: 10px;
+  overflow: auto; color: #f2f4f7; font-family: system-ui, sans-serif; opacity: 0; transform: translateX(-24px); transition: opacity 0.7s ease, transform 0.7s ease, width 0.25s ease; }
 #hauptmenue.an { opacity: 1; transform: none; }
-#hauptmenue h1 { margin: 0; font-size: 34px; font-weight: 900; letter-spacing: 0.06em; color: #e10600; text-shadow: 0 2px 12px #0008; }
-#hauptmenue .menueListe { display: grid; gap: 8px; }
-#hauptmenue button { font: 600 16px/1.2 system-ui, sans-serif; color: #f2f4f7; text-align: left; padding: 13px 16px; border-radius: 10px; border: 1px solid #ffffff2e; background: #ffffff14; cursor: pointer; backdrop-filter: blur(4px); touch-action: manipulation; }
+#hauptmenue.weit { width: min(560px, 100vw); background: #0b1016e6; }
+#hauptmenue h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: 0.06em; color: #e10600; text-shadow: 0 2px 12px #0008; }
+#hauptmenue .menueKopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+#hauptmenue .menueListe { display: grid; gap: 6px; }
+#hauptmenue .menueListe[hidden], #hauptmenue .kontoWahl[hidden], #hauptmenue .menueMehr[hidden], #hauptmenue .menueKacheln button[hidden] { display: none; }
+#hauptmenue button { font: 600 14px/1.2 system-ui, sans-serif; color: #f2f4f7; text-align: left; padding: 9px 12px; border-radius: 9px; border: 1px solid #ffffff2e; background: #ffffff14; cursor: pointer; backdrop-filter: blur(4px); touch-action: manipulation; }
 #hauptmenue button:hover, #hauptmenue button:focus-visible { background: #ffffff2e; outline: none; }
 #hauptmenue button.primaer { background: #e10600; border-color: #e10600; }
-#hauptmenue button.gross { font-size: 20px; padding: 16px 18px; }
+#hauptmenue button.gross { font-size: 17px; padding: 12px 14px; }
+#hauptmenue .kontoWahl { display: flex; justify-content: space-between; gap: 10px; border-radius: 999px; padding: 7px 14px; font-size: 13px; margin-bottom: 4px; }
+#hauptmenue .kontoWahl span { opacity: 0.7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hauptmenue .menueBurger { display: grid; gap: 4px; padding: 9px 8px; flex: none; }
+#hauptmenue .menueBurger i { display: block; width: 18px; height: 2px; background: currentColor; border-radius: 2px; transition: transform 0.2s ease, opacity 0.2s ease; }
+#hauptmenue .menueBurger[aria-expanded="true"] i:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+#hauptmenue .menueBurger[aria-expanded="true"] i:nth-child(2) { opacity: 0; }
+#hauptmenue .menueBurger[aria-expanded="true"] i:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+#hauptmenue .menueKacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+#hauptmenue .menueKacheln button { display: grid; gap: 4px; align-content: start; min-height: 68px; }
+#hauptmenue .menueKacheln small { font-weight: 400; font-size: 12px; opacity: 0.7; }
 #hauptmenue .menueKarte { display: grid; gap: 8px; padding: 14px; border-radius: 12px; background: #0b1016cc; border: 1px solid #ffffff22; font-size: 14px; line-height: 1.4; }
 #hauptmenue .menueKarte[hidden] { display: none; }
 #hauptmenue .menueZeile { display: grid; gap: 6px; }
