@@ -152,17 +152,6 @@ function profilUebernehmen(p) {
   return JSON.stringify(lokalesProfil()) !== vorher;
 }
 
-function dateiSpeichern(titel, jsonText) {
-  const name = String(titel || "fahrzeug").toLowerCase().replace(/[^a-z0-9äöüß]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "fahrzeug";
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(new Blob([jsonText], { type: "application/json" }));
-  link.download = `bastelkarre-${name}.json`;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-}
-
 let hooks = { getPlan: () => null, setPlan: () => {} };
 let hud, knopf, dialog, inhalt;
 let garage = [];
@@ -192,6 +181,7 @@ async function ladeFreunde() {
 
 const angemeldet = () => !!store.get(TOKEN_KEY);
 
+let verwalter = false;
 const stand = { coins: null, owned: new Set(), streak: 0, streakShow: true, fx: { bg: "", tag: "" }, dev: null, devOffen: 0, ref: null };
 function standSetzen(teil) {
   if (typeof teil.coins === "number") stand.coins = teil.coins;
@@ -215,6 +205,7 @@ function abmelden(server = true) {
   if (server) anfrage("POST", "/logout").catch(() => {});
   store.del(TOKEN_KEY);
   store.del(USER_KEY);
+  verwalter = false;
   store.del("krox-admin");
   store.del(SYNC_KEY);
   garage = [];
@@ -261,7 +252,8 @@ async function abgleichen(frisch = false) {
   meinProfil = { bio: me.bio || "", created: me.created || 0 };
   ladeFreunde();
   ladeBlockiert();
-  me.admin ? store.set("krox-admin", "1") : store.del("krox-admin");
+  verwalter = !!me.admin;
+  verwalter ? store.set("krox-admin", "1") : store.del("krox-admin");
   garage = me.garage.filter(g => g.slot !== "auto");
   aktualisiereKnopf();
 
@@ -277,7 +269,7 @@ async function abgleichen(frisch = false) {
   } else {
     const geaendert = profilUebernehmen(me.profile);
     store.set(SYNC_KEY, JSON.stringify(lokalesProfil()));
-    if (geaendert) { location.reload(); return true; }
+    if (geaendert) { window.LADE?.merke(); location.reload(); return true; }
   }
 
   if (seite) return false;
@@ -586,9 +578,6 @@ function zeigeKonto() {
           dialog.close();
         } catch (e) { setzeHinweis(fehlerText(e.message)); }
       } }),
-      el("button", { type: "button", textContent: "⭳", title: L("Als Datei speichern", "Save as file"), ariaLabel: L("Als Datei speichern", "Save as file"), onclick: async () => {
-        try { const d = await anfrage("GET", "/garage/" + g.slot); dateiSpeichern(g.name, d.data); } catch (e) { setzeHinweis(fehlerText(e.message)); }
-      } }),
       el("button", { type: "button", textContent: "✕", ariaLabel: L("Löschen", "Delete"), onclick: async () => {
         if (!confirm(L(`„${g.name}“ löschen?`, `Delete "${g.name}"?`))) return;
         try { await anfrage("DELETE", "/garage/" + g.slot); garage = garage.filter(x => x.slot !== g.slot); zeige(); } catch (e) { setzeHinweis(fehlerText(e.message)); }
@@ -637,7 +626,7 @@ function zeigeKonto() {
     el("p", { class: "kontoInfo", textContent: L("Name, Farbe, Einstellungen und das zuletzt gebaute Fahrzeug werden automatisch synchronisiert.", "Name, colour, settings and your latest build sync automatically.") }),
     meldung(),
     seite ? "" : el("a", { class: "kontoSeite", href: "konto.html", textContent: L("Konto verwalten: Profil, Freunde, Fahrzeuge →", "Manage account: profile, friends, vehicles →") }),
-    (seite && store.get("krox-admin") === "1") ? el("a", { class: "kontoSeite", href: BASE + "/moderation/", target: "_blank", rel: "noopener", textContent: L("Moderation öffnen →", "Open moderation →") }) : "",
+    (seite && verwalter) ? el("a", { class: "kontoSeite", href: BASE + "/moderation/", target: "_blank", rel: "noopener", textContent: L("Moderation öffnen →", "Open moderation →") }) : "",
     ...(seite ? [profilBox(), freundeBox(), blockBox(), fahrzeugeBox()] : []),
     charakterBox(),
     streakBox(),
@@ -733,7 +722,7 @@ export const Konto = {
   planGeaendert: planSpeichern,
   anfrage: (m, p, b) => anfrage(m, p, b),
   angemeldet,
-  istAdmin: () => store.get("krox-admin") === "1",
+  istAdmin: () => verwalter,
   benutzer: () => store.get(USER_KEY),
   plan: () => hooks.getPlan(),
   planSetzen: t => hooks.setPlan(t),
@@ -751,6 +740,5 @@ export const Konto = {
     await anfrage("DELETE", "/blocks/" + encodeURIComponent(name));
     blockiertSet.delete(String(name).toLowerCase());
   },
-  dateiSpeichern,
   oeffneKonto: () => knopf?.click()
 };

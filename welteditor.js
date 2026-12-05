@@ -2,6 +2,9 @@ import * as THREE from "three";
 import { DEKO } from "./dekodaten.js";
 import { BAUM_ARTEN } from "./baeume.js";
 import * as W from "./weltplatz.js";
+import { fundus, ladeFundus } from "./assets/satz.js";
+import { erzeugeGelaendeWerkzeug } from "./gelaendewerkzeug.js";
+import { erzeugeGewaesserWerkzeug } from "./gewaesserwerkzeug.js";
 
 // welt-editor (nur für das konto kroxenstudios): grundstücke und assets in der echten welt setzen. es gibt keine eigene szene: der editor
 // fliegt mit einer dev-kamera durch die welt des spiels (scene, camera) und zeichnet nur seine hilfen dazu. gespeichert wird auf dem
@@ -26,12 +29,13 @@ const css = `
 #we[hidden] { display: none; }
 #we .glas { pointer-events: auto; position: absolute; background: rgba(20,24,32,0.82); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 10px; backdrop-filter: blur(8px); display: grid; gap: 6px; }
 #we .links { left: 10px; top: 10px; width: 210px; }
-#we .rechts { right: 10px; top: 10px; width: 250px; max-height: calc(100vh - 80px); overflow: auto; }
+#we .rechts { right: 10px; top: 10px; width: 270px; max-height: calc(100vh - 80px); overflow: auto; }
 #we .status { left: 50%; transform: translateX(-50%); bottom: 12px; padding: 6px 12px; pointer-events: none; }
 #we button { font: inherit; color: #fff; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.18); border-radius: 6px; padding: 5px 8px; cursor: pointer; text-align: left; }
 #we button.an { background: #2f6fe0; border-color: #6aa0ff; }
 #we button.primaer { background: #1f9d55; border-color: #4ad08a; }
 #we label { display: grid; gap: 2px; } #we label b { font-weight: 600; opacity: 0.8; font-size: 12px; }
+#we button:disabled { opacity: 0.4; cursor: default; } #we input[type=range] { width: 100%; } #we input[type=number] { font: inherit; padding: 4px; }
 #we h3 { margin: 4px 0 0; font-size: 12px; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.06em; }
 #we .hilfe { opacity: 0.7; font-size: 12px; }
 #we .dekoWahl { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } #we .dekoWahl button { padding: 3px 6px; font-size: 12px; }
@@ -55,7 +59,9 @@ export function erzeugeWeltEditor({ scene, camera, renderer, schnittstelle }) {
   const tasten = new Set();
   const hilfen = new THREE.Group();
   const raycaster = new THREE.Raycaster();
-  let ziehen = null, hit = null, assetGruppe = null;
+  let ziehen = null, hit = null, assetGruppe = null, zeiger = null;
+  const netz = schnittstelle.netz, gelaendeDaten = schnittstelle.gelaende;
+  let gelaendeNeu = false;
   const meldung = (t, fehler = false) => { status.textContent = t; status.style.color = fehler ? "#ff8a8a" : "#fff"; };
   const klammer = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -126,6 +132,8 @@ export function erzeugeWeltEditor({ scene, camera, renderer, schnittstelle }) {
   function klick(ev) {
     const h = strahl(ev);
     if (!h) return;
+    if (werkzeug === "gelaende") return gelaende.druecke(h);
+    if (werkzeug === "wasser") return gewaesser.klick(h);
     if (verschieben && auswahl) {
       const e = auswahl.art === "platz" ? welt.plaetze[auswahl.i] : welt.assets[auswahl.i];
       e.x = Math.round(h.x * 10) / 10; e.z = Math.round(h.z * 10) / 10;
@@ -145,6 +153,7 @@ export function erzeugeWeltEditor({ scene, camera, renderer, schnittstelle }) {
       auswahl = { art: "platz", i: welt.plaetze.findIndex(p => p.id === id) };
       geaendert = true;
     } else if (werkzeug === "asset") {
+      if (assetK === "mod" && !fundus.has(assetT)) return meldung(L("Erst ein Asset aus dem Ordner wählen.", "Pick an asset from the folder first."), true);
       if (welt.assets.length >= W.GRENZEN.assets) return meldung(L("Zu viele Assets.", "Too many assets."), true);
       welt.assets.push({ k: assetK, t: assetT, x: Math.round(h.x * 10) / 10, z: Math.round(h.z * 10) / 10, y: null, r: assetR, s: assetS });
       auswahl = { art: "asset", i: welt.assets.length - 1 };
@@ -166,17 +175,35 @@ export function erzeugeWeltEditor({ scene, camera, renderer, schnittstelle }) {
   // ---------------------------------------------------------------------------
   // oberfläche
   // ---------------------------------------------------------------------------
+  const merke = () => { geaendert = true; };
+  const gelaende = erzeugeGelaendeWerkzeug({ el, regler: schieber, d: gelaendeDaten, netz, hoehe: schnittstelle.hoehe, melde: meldung, geaendert: () => { geaendert = gelaendeNeu = true; baueAssets(); baueHilfen(); } });
+  const gewaesser = erzeugeGewaesserWerkzeug({ el, regler: schieber, scene, welt: () => welt, hoehe: schnittstelle.hoehe, melde: meldung, geaendert: merke, ausheben: (see, tiefe) => gelaende.hebeAus(see, tiefe) });
+  const fachwerk = () => ({ gelaende, wasser: gewaesser })[werkzeug];
+
   const knoepfe = new Map();
-  for (const [id, de, en] of [["platz", "Grundstück setzen", "Place plot"], ["asset", "Asset setzen", "Place asset"], ["waehlen", "Auswählen", "Select"]]) {
+  for (const [id, de, en] of [["platz", "Grundstück setzen", "Place plot"], ["asset", "Asset setzen", "Place asset"], ["waehlen", "Auswählen", "Select"], ["gelaende", "Gelände formen", "Shape terrain"], ["wasser", "Gewässer", "Water"]]) {
     const b = el("button", { type: "button", onclick: () => waehle(id) }, L(de, en));
     knoepfe.set(id, b);
     links.append(b);
   }
-  function waehle(w) { werkzeug = w; verschieben = false; if (w !== "waehlen") auswahl = null; for (const [id, b] of knoepfe) b.classList.toggle("an", id === w); baueHilfen(); baueRechts(); }
+  function waehle(w) {
+    gelaende.verlasse();
+    if (werkzeug === "wasser") gewaesser.verlasse();
+    werkzeug = w;
+    verschieben = false;
+    hit = null;
+    if (w !== "waehlen") auswahl = null;
+    for (const [id, b] of knoepfe) b.classList.toggle("an", id === w);
+    gelaende.ringe.visible = false;
+    if (w === "wasser") gewaesser.betrete();
+    baueHilfen();
+    baueRechts();
+  }
   links.append(
     el("h3", {}, L("Welt", "World")),
     el("div", { class: "hilfe" }, L("Rechte Maustaste halten: umsehen · WASD fliegen · Q/E runter/hoch · Umschalt schnell · Rad: Tempo", "Hold right mouse: look · WASD fly · Q/E down/up · Shift fast · wheel: speed")),
     el("button", { type: "button", class: "primaer", onclick: () => speichern() }, L("Speichern (Server)", "Save (server)")),
+    el("button", { type: "button", onclick: () => zurueckHolen() }, L("Vorige Version herstellen", "Restore previous version")),
     el("button", { type: "button", onclick: () => schliesse(true) }, "← " + L("Hauptmenü", "Main menu")));
 
   function schieber(text, wert, lo, hi, schritt, bei) {
@@ -186,17 +213,21 @@ export function erzeugeWeltEditor({ scene, camera, renderer, schnittstelle }) {
     return el("label", {}, aus, f);
   }
   function assetWahl() {
-    const liste = assetK === "deko" ? DEKO : BAUM_ARTEN;
-    return el("div", { class: "dekoWahl" }, ...liste.map((d, i) => el("button", { type: "button", class: i === assetT ? "an" : "", onclick: () => { assetT = i; baueRechts(); } }, L(d.de, d.en))));
+    const liste = assetK === "mod" ? [...fundus.values()].map(s => [s.id, s]) : (assetK === "deko" ? DEKO : BAUM_ARTEN).map((d, i) => [i, d]);
+    return el("div", { class: "dekoWahl" }, ...liste.map(([id, d]) => el("button", { type: "button", class: id === assetT ? "an" : "", onclick: () => { assetT = id; baueRechts(); } }, L(d.de, d.en))));
+  }
+  function gattung(k, text) {
+    return el("button", { type: "button", class: assetK === k ? "an" : "", onclick: () => { assetK = k; assetT = k === "mod" ? [...fundus.keys()][0] ?? "" : 0; baueRechts(); } }, text);
   }
   function baueRechts() {
     rechts.replaceChildren();
+    if (fachwerk()) return fachwerk().tafel(rechts, baueRechts);
     if (werkzeug === "platz") rechts.append(el("h3", {}, L("Grundstück", "Plot")),
       schieber(L("Breite (m)", "Width (m)"), platzB, W.GRENZEN.b[0], W.GRENZEN.b[1], 2, v => { platzB = v; baueHilfen(); }),
       schieber(L("Tiefe (m)", "Depth (m)"), platzT, W.GRENZEN.t[0], W.GRENZEN.t[1], 2, v => { platzT = v; baueHilfen(); }),
       el("div", { class: "hilfe" }, L("Klicken setzt ein Grundstück (Mitte = Hausmitte, die Vorderseite zeigt nach +z, davor liegt der Parkplatz). Auf ein vorhandenes klicken wählt es. Das Gelände wird nach dem Speichern darunter eingeebnet; Keller bekommen dort eine Grube.", "Click places a plot (centre = house centre, the front faces +z, the parking lot lies in front). Clicking an existing one selects it. The terrain is levelled under it after saving; basements get a pit there.")));
     if (werkzeug === "asset") rechts.append(el("h3", {}, L("Asset", "Asset")),
-      el("div", { class: "dekoWahl" }, el("button", { type: "button", class: assetK === "deko" ? "an" : "", onclick: () => { assetK = "deko"; assetT = 0; baueRechts(); } }, L("Objekte", "Objects")), el("button", { type: "button", class: assetK === "baum" ? "an" : "", onclick: () => { assetK = "baum"; assetT = 0; baueRechts(); } }, L("Bäume", "Trees"))),
+      el("div", { class: "dekoWahl" }, gattung("mod", L("Ordner", "Folder")), gattung("deko", L("Objekte", "Objects")), gattung("baum", L("Bäume", "Trees"))),
       assetWahl(),
       schieber(L("Größe", "Size"), assetS, W.GRENZEN.groesse[0], 4, 0.05, v => { assetS = v; }),
       schieber(L("Drehung (°)", "Rotation (°)"), assetR, 0, 359, 5, v => { assetR = v; }));
@@ -216,6 +247,12 @@ export function erzeugeWeltEditor({ scene, camera, renderer, schnittstelle }) {
   async function speichern() {
     meldung(L("Speichere …", "Saving …"));
     try {
+      gelaende.lasse();
+      if (gelaendeNeu) {
+        const laeufe = W.packeGelaende(gelaendeDaten);
+        if (!laeufe) return meldung(L("Zu viel Gelände verändert (Grenze 40 000 Zellen). Teile mit dem Pinsel Urform zurücknehmen.", "Too much terrain changed (limit 40,000 cells). Undo parts with the restore brush."), true);
+        welt.gelaende = laeufe;
+      }
       const sauber = W.bereinigeWelt(welt);
       if (!sauber) return meldung(L("Die Welt ist ungültig.", "The world is invalid."), true);
       await schnittstelle.speichern(sauber);
@@ -228,30 +265,48 @@ export function erzeugeWeltEditor({ scene, camera, renderer, schnittstelle }) {
   // ---------------------------------------------------------------------------
   // eingabe und kamera
   // ---------------------------------------------------------------------------
+  async function zurueckHolen() {
+    if (!confirm(L("Die vorige gespeicherte Version der Karte für alle wiederherstellen?", "Restore the previously saved map version for everyone?"))) return;
+    try {
+      await schnittstelle.zurueck();
+      geaendert = false;
+      location.reload();
+    } catch (e) { meldung(e?.message || String(e), true); }
+  }
+
   const flaeche = renderer.domElement;
   const imFeld = t => !!(t && t.closest && t.closest("input, textarea, select"));
   function ptrDown(ev) {
     if (!offen || ev.target !== flaeche) return;
     if (ev.button === 2) { ziehen = { x: ev.clientX, y: ev.clientY }; flaeche.setPointerCapture(ev.pointerId); return; }
-    if (ev.button === 0) klick(ev);
+    if (ev.button === 0) { zeiger = { clientX: ev.clientX, clientY: ev.clientY }; klick(ev); }
   }
   function ptrMove(ev) {
     if (!offen) return;
+    zeiger = { clientX: ev.clientX, clientY: ev.clientY };
     if (ziehen) {
       cam.yaw -= (ev.clientX - ziehen.x) * 0.004;
       cam.pitch = klammer(cam.pitch - (ev.clientY - ziehen.y) * 0.004, -1.55, 1.55);
       ziehen.x = ev.clientX; ziehen.y = ev.clientY;
       return;
     }
-    if (ev.target === flaeche && werkzeug === "platz" && !auswahl) { hit = strahl(ev); baueHilfen(); }
+    if (ev.target !== flaeche) return;
+    if (werkzeug === "gelaende") { hit = strahl(ev); gelaende.zeige(hit); }
+    else if (werkzeug === "platz" && !auswahl) { hit = strahl(ev); baueHilfen(); }
   }
-  function ptrUp() { ziehen = null; }
+  function ptrUp() { ziehen = null; if (offen) gelaende.lasse(); }
   function rad(ev) { if (offen && ev.target === flaeche) { ev.preventDefault(); cam.tempo = klammer(cam.tempo * (ev.deltaY > 0 ? 0.85 : 1.18), 3, 600); meldung(`${L("Tempo", "Speed")}: ${Math.round(cam.tempo)} m/s`); } }
   function taste(ev) {
     if (!offen || imFeld(ev.target)) return;
     const k = ev.key.toLowerCase();
     if (ev.type === "keyup") { tasten.delete(k); return; }
     ev.stopImmediatePropagation();
+    if (ev.ctrlKey || ev.metaKey) {
+      if (k === "z" || k === "y") { ev.preventDefault(); k === "y" || ev.shiftKey ? gelaende.vor() : gelaende.zurueck(); }
+      return;
+    }
+    if (werkzeug === "gelaende" && gelaende.taste(k)) { gelaende.zeige(hit); return; }
+    if (werkzeug === "wasser" && gewaesser.taste(k)) return;
     if (k === "escape") { if (verschieben || auswahl) { verschieben = false; auswahl = null; baueHilfen(); baueRechts(); } else schliesse(true); return; }
     if (k === "delete" || k === "backspace") { loesche(); return; }
     tasten.add(k);
@@ -275,9 +330,15 @@ export function erzeugeWeltEditor({ scene, camera, renderer, schnittstelle }) {
     camera.position.set(cam.x, cam.y, cam.z);
     camera.rotation.set(cam.pitch, cam.yaw, 0, "YXZ");
     camera.updateMatrixWorld();
+    if (gelaende.malt()) {
+      if (zeiger) hit = strahl(zeiger);
+      gelaende.halte(hit, dt);
+      gelaende.zeige(hit);
+    }
   }
 
-  function oeffne(w) {
+  async function oeffne(w) {
+    await ladeFundus();
     welt = W.bereinigeWelt(w) || W.leereWelt();
     auswahl = null; verschieben = false; geaendert = false; hit = null;
     const start = schnittstelle.start();
@@ -285,8 +346,11 @@ export function erzeugeWeltEditor({ scene, camera, renderer, schnittstelle }) {
     offen = true;
     wurzel.hidden = false;
     document.body.classList.add("welteditor");
-    scene.add(hilfen);
+    scene.add(hilfen, gelaende.ringe);
+    schnittstelle.gewaesserSichtbar(false);
     baueAssets();
+    gewaesser.betrete();
+    gewaesser.verlasse();
     waehle("platz");
     meldung(L("Welt-Editor: Klick setzt das gewählte Ding.", "World editor: click places the selected item."));
   }
@@ -295,7 +359,10 @@ export function erzeugeWeltEditor({ scene, camera, renderer, schnittstelle }) {
     offen = false;
     wurzel.hidden = true;
     document.body.classList.remove("welteditor");
-    scene.remove(hilfen);
+    scene.remove(hilfen, gelaende.ringe);
+    gelaende.verlasse();
+    gewaesser.schliesse();
+    schnittstelle.gewaesserSichtbar(true);
     tasten.clear();
     if (zumMenue) { if (geaendert) location.reload(); else schnittstelle.hauptmenue?.(); }
   }

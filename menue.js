@@ -74,7 +74,10 @@ export function startMenue({ L, konto, aktionen, bereit = true }) {
   // der welt-editor gehört dem konto kroxenstudios: der knopf erscheint nur dort (beim öffnen des menüs geprüft)
   const weltKnopf = knopf(L("Welt-Editor", "World editor"), () => aktionen.weltEditor?.(), "");
   weltKnopf.hidden = true;
-  liste.insertBefore(weltKnopf, liste.children[liste.children.length - 2]);
+  const dingKnopf = knopf(L("Item-Editor", "Item editor"), () => aktionen.dingEditor?.(), "");
+  dingKnopf.hidden = true;
+  const davor = liste.children[liste.children.length - 2];
+  for (const k of [weltKnopf, dingKnopf]) liste.insertBefore(k, davor);
 
   function oeffne() {
     if (offen) return;
@@ -84,7 +87,7 @@ export function startMenue({ L, konto, aktionen, bereit = true }) {
     document.body.classList.add("menue");
     // einblenden: erst im nächsten bild, damit die übergänge laufen
     requestAnimationFrame(() => { tint.classList.add("an"); wurzel.classList.add("an"); });
-    weltKnopf.hidden = !aktionen.istAdmin?.();
+    weltKnopf.hidden = dingKnopf.hidden = !aktionen.istAdmin?.();
     aktionen.beimOeffnen?.();
     if (!konto.angemeldet() && !gefragt()) zeigeFrage();
   }
