@@ -1,3 +1,4 @@
+// test
 const ZELLE_W = 700, UMLAUF = 120, NAH = 1400, FERN = 2200, UMKREIS = 2, BLEIBT = 450;
 export const AB_HOEHE = 100000, AB_HOEHE_FREMD = 15000;
 

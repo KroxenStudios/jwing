@@ -134,31 +134,30 @@ export function baueGelaende({ d, RAPIER, world, scene, box }) {
   const f = new THREE.Color();
   const pal = d.palette || {};
   const gras = new THREE.Color(pal.gras || "#5f9f50"), wald = new THREE.Color(pal.wald || "#3f7d44"), fels = new THREE.Color(pal.fels || "#8d8a84"), schnee = new THREE.Color(pal.schnee || "#eef2f7"), trocken = new THREE.Color(pal.trocken || "#a6a86a");
-  for (let ix = 0; ix < n; ix++) {
-    for (let iz = 0; iz < n; iz++) {
-      const k = ix * n + iz;
-      const x = d.x0 + ix * s, z = d.z0 + iz * s, y = d.h[k];
-      pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
-      uv[k * 2] = x / 90; uv[k * 2 + 1] = z / 90;
-      const hx = d.h[Math.min(n - 1, ix + 1) * n + iz] - d.h[Math.max(0, ix - 1) * n + iz];
-      const hz = d.h[ix * n + Math.min(n - 1, iz + 1)] - d.h[ix * n + Math.max(0, iz - 1)];
-      const neigung = Math.hypot(hx, hz) / (2 * s);
-      const wechsel = (Math.sin(ix * 12.9898 + iz * 78.233) * 43758.5453) % 1;
-      f.copy(gras).lerp(wald, Math.min(1, Math.max(0, (y - 20) / 220))).lerp(trocken, 0.18 + 0.12 * wechsel);
-      f.lerp(fels, Math.min(1, Math.max(0, (neigung - 0.28) / 0.25)));
-      f.lerp(fels, Math.min(1, Math.max(0, (y - 300) / 200)) * 0.7);
-      f.lerp(schnee, Math.min(1, Math.max(0, (y - 520) / 160)) * (1 - Math.min(1, Math.max(0, (neigung - 0.7) / 0.6))));
-      if (splat) {
-        const fl = Math.min(1, Math.max(0, (neigung - 0.28) / 0.25)), hoch = Math.min(1, Math.max(0, (y - 300) / 200)), sch = Math.min(1, Math.max(0, (y - 520) / 160));
-        const fels_ = Math.max(fl, hoch * 0.7), trock = 0.18 + 0.12 * wechsel;
-        splat[k * 4 + 2] = fels_;
-        splat[k * 4 + 3] = sch * (1 - fels_);
-        splat[k * 4 + 1] = (1 - fels_) * trock * 1.6;
-        splat[k * 4] = Math.max(0.02, (1 - fels_) * (1 - trock * 1.6));
-      }
-      farben[k * 3] = f.r; farben[k * 3 + 1] = f.g; farben[k * 3 + 2] = f.b;
+  const toene = (ix, iz) => {
+    const k = ix * n + iz;
+    const y = d.h[k];
+    pos[k * 3] = d.x0 + ix * s; pos[k * 3 + 1] = y; pos[k * 3 + 2] = d.z0 + iz * s;
+    uv[k * 2] = pos[k * 3] / 90; uv[k * 2 + 1] = pos[k * 3 + 2] / 90;
+    const hx = d.h[Math.min(n - 1, ix + 1) * n + iz] - d.h[Math.max(0, ix - 1) * n + iz];
+    const hz = d.h[ix * n + Math.min(n - 1, iz + 1)] - d.h[ix * n + Math.max(0, iz - 1)];
+    const neigung = Math.hypot(hx, hz) / (2 * s);
+    const wechsel = (Math.sin(ix * 12.9898 + iz * 78.233) * 43758.5453) % 1;
+    f.copy(gras).lerp(wald, Math.min(1, Math.max(0, (y - 20) / 220))).lerp(trocken, 0.18 + 0.12 * wechsel);
+    f.lerp(fels, Math.min(1, Math.max(0, (neigung - 0.28) / 0.25)));
+    f.lerp(fels, Math.min(1, Math.max(0, (y - 300) / 200)) * 0.7);
+    f.lerp(schnee, Math.min(1, Math.max(0, (y - 520) / 160)) * (1 - Math.min(1, Math.max(0, (neigung - 0.7) / 0.6))));
+    if (splat) {
+      const fl = Math.min(1, Math.max(0, (neigung - 0.28) / 0.25)), hoch = Math.min(1, Math.max(0, (y - 300) / 200)), sch = Math.min(1, Math.max(0, (y - 520) / 160));
+      const fels_ = Math.max(fl, hoch * 0.7), trock = 0.18 + 0.12 * wechsel;
+      splat[k * 4 + 2] = fels_;
+      splat[k * 4 + 3] = sch * (1 - fels_);
+      splat[k * 4 + 1] = (1 - fels_) * trock * 1.6;
+      splat[k * 4] = Math.max(0.02, (1 - fels_) * (1 - trock * 1.6));
     }
-  }
+    farben[k * 3] = f.r; farben[k * 3 + 1] = f.g; farben[k * 3 + 2] = f.b;
+  };
+  for (let ix = 0; ix < n; ix++) for (let iz = 0; iz < n; iz++) toene(ix, iz);
   const index = new Uint32Array((n - 1) * (n - 1) * 6);
   let t = 0;
   for (let ix = 0; ix < n - 1; ix++) {
@@ -186,6 +185,28 @@ export function baueGelaende({ d, RAPIER, world, scene, box }) {
         .setTranslation(d.mitte[0], 0, d.mitte[1]).setFriction(0.95)
     );
   }
+
+  const normale = new THREE.Vector3();
+  const frisch = (vonX, bisX, vonZ, bisZ) => {
+    const ax = Math.max(0, vonX - 1), ex = Math.min(n - 1, bisX + 1), az = Math.max(0, vonZ - 1), ez = Math.min(n - 1, bisZ + 1);
+    const richtung = geo.attributes.normal;
+    for (let ix = ax; ix <= ex; ix++) {
+      for (let iz = az; iz <= ez; iz++) {
+        toene(ix, iz);
+        normale.set(
+          (d.h[Math.max(0, ix - 1) * n + iz] - d.h[Math.min(n - 1, ix + 1) * n + iz]) / (2 * s), 1,
+          (d.h[ix * n + Math.max(0, iz - 1)] - d.h[ix * n + Math.min(n - 1, iz + 1)]) / (2 * s)
+        ).normalize();
+        richtung.setXYZ(ix * n + iz, normale.x, normale.y, normale.z);
+      }
+    }
+    for (const name of ["position", "color", "normal", "splat"]) {
+      const feld = geo.attributes[name];
+      if (!feld) continue;
+      for (let ix = ax; ix <= ex; ix++) feld.addUpdateRange((ix * n + az) * feld.itemSize, (ez - az + 1) * feld.itemSize);
+      feld.needsUpdate = true;
+    }
+  };
 
   const wt = wegTextur();
   const wegMat = new THREE.MeshStandardMaterial({ map: wt, roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
@@ -276,4 +297,5 @@ export function baueGelaende({ d, RAPIER, world, scene, box }) {
       world.createCollider(RAPIER.ColliderDesc.cuboid(hx * sc, hy * sc, hz * sc).setTranslation(x + v.x, y0 + v.y, z + v.z).setRotation(q).setFriction(0.8));
     }
   }
+  return { frisch, huelle: () => geo.computeBoundingSphere() };
 }

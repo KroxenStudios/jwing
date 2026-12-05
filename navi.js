@@ -60,9 +60,6 @@ export function startNavigation({ spawne, versetze, bodenHoehe, wurzel, hud, sce
   let daten = { punkte: [], programm: [], t: 0 };
   let dock = null, letztes = null, ausgabe = null, zielWahl = "", sichern = null, geholtFuer = null, anzeige = 0;
 
-  const darf = () => konto.istAdmin() || konto.hatPaket("navigation");
-  const packHinweis = () => meldung(L("Dafür braucht es das Pack Navigation (800 Coins, im Shop). Kurs, Tempo und Höhe halten sind gratis.", "This needs the Navigation pack (800 coins, in the shop). Holding heading, speed and altitude is free."), 8000);
-
   const benannt = (...wahl) => wahl.map(n => (n || "").trim()).find(n => n.length >= 3) || L("Mein Objekt", "My object");
   const kmAus = (text, ab, sonst) => {
     const km = Number(text) || sonst;
@@ -220,8 +217,7 @@ export function startNavigation({ spawne, versetze, bodenHoehe, wurzel, hud, sce
     else zielWahl = zielListe.value;
     zeigeLage();
   }
-  const nurPack = tun => () => { if (!darf()) { packHinweis(); return false; } return tun(); };
-  knopfReihe(zielListe, artKnopf("ziel", L("Anfliegen", "Fly there"), nurPack(() => {
+  knopfReihe(zielListe, artKnopf("ziel", L("Anfliegen", "Fly there"), () => {
     fuelleZiele();
     const z = ziele().find(x => x.id === zielWahl);
     if (!z) return false;
@@ -233,22 +229,22 @@ export function startNavigation({ spawne, versetze, bodenHoehe, wurzel, hud, sce
       ap.ziel = { welt: z.id.slice(2), orbit: km * 1000, x: t.x, z: t.z, h: 0, name: `${ap.ziel.name} · ${km} km` };
     }
     if (!ap.halte.tempo) ap.soll.tempo = 0;
-  })));
+  }));
   rumpf.append(lageZeile);
-  knopfReihe(artKnopf("folgen", L("Spieler folgen (Räder)", "Follow player (wheels)"), nurPack(() => {
+  knopfReihe(artKnopf("folgen", L("Spieler folgen (Räder)", "Follow player (wheels)"), () => {
     fuelleZiele();
     const z = zielWahl?.startsWith("a:") && ziele().find(x => x.id === zielWahl);
     if (!z) { meldung(L("Wähle zuerst einen Mitspieler als Ziel", "Pick another player as target first")); return false; }
     ap.ziel = z.hol();
     if (!ap.halte.tempo) ap.soll.tempo = 0;
-  })));
+  }));
   const programmBtn = knoten("button", { type: "button", textContent: L("Programm …", "Program …") });
-  programmBtn.onclick = () => (darf() ? programmFenster() : packHinweis());
-  knopfReihe(artKnopf("route", L("Route fliegen", "Fly route"), nurPack(() => {
+  programmBtn.onclick = () => programmFenster();
+  knopfReihe(artKnopf("route", L("Route fliegen", "Fly route"), () => {
     if (!daten.punkte.length) { meldung(L("Setze zuerst Wegpunkte auf der Karte", "Place waypoints on the map first")); return false; }
     ap.route = daten.punkte;
     if (!ap.halte.tempo) ap.soll.tempo = 0;
-  })), programmBtn);
+  }), programmBtn);
 
   function fenster(titel, ...inhalt) {
     const d = knoten("dialog", { class: "meldeDialog naviDialog" });
@@ -651,9 +647,7 @@ export function startNavigation({ spawne, versetze, bodenHoehe, wurzel, hud, sce
         if (!zielListe.options.length) fuelleZiele();
         for (const b of rumpf.querySelectorAll("button[data-art]")) {
           b.classList.toggle("an", ap.an && ap.art === b.dataset.art);
-          b.classList.toggle("gesperrt", ["ziel", "folgen", "route"].includes(b.dataset.art) && !darf());
         }
-        programmBtn.classList.toggle("gesperrt", !darf());
         andockBtn.hidden = !dockListe(veh).length;
         andockBtn.classList.toggle("an", ap.an && ap.art === "docken");
         andockBtn.classList.toggle("gesperrt", !bestesPaar(veh, stationen.docks()));

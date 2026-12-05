@@ -30,6 +30,12 @@ try {
 
 export const stufe = () => pegel;
 
+export function setze(wert) {
+  pegel = Math.min(1, Math.max(0, wert));
+  try { localStorage.setItem(MERKER, String(pegel)); } catch {}
+  regler?.gain.setTargetAtTime(pegel * 0.8, ctx.currentTime, 0.03);
+}
+
 export function schalte() {
   pegel = STUFEN[(STUFEN.indexOf(pegel) + 1) % STUFEN.length];
   try { localStorage.setItem(MERKER, String(pegel)); } catch {}
