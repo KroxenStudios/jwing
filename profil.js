@@ -1,3 +1,4 @@
+import { abzeichenLeiste } from "./abzeichen.js";
 import { Konto } from "./accounts.js";
 
 const L = (de, en) => (window.WG ? WG.L(de, en) : de);
@@ -132,6 +133,7 @@ export async function zeigeProfil(container, name, opts = {}) {
 
   container.replaceChildren(
     kopf,
+    abzeichenLeiste(p.abzeichen),
     el("p", { class: "profilBio", textContent: p.bio || L("Keine Bio.", "No bio.") }),
     el("div", { class: "profilZahlen" },
       el("span", { textContent: `${p.models.length} ${L("Fahrzeuge", "vehicles")}` }),
