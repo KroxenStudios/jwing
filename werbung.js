@@ -35,6 +35,7 @@ export async function zeigeWerbung() {
   zeigePopup({
     id: "werbung",
     titel: L("Freunde werben, Coins verdienen", "Invite friends, earn coins"),
+    lockruf: "earn coins",
     text: L(
       `Hilf der Community zu wachsen! In diesem Link steckt dein Einladungscode: Dein Freund muss sich darüber ein Konto erstellen. Ist er dann ${ref.days} Tage in Folge online, bekommst du ${coins} Coins (höchstens ${ref.max} Mal). Damit kaufst du dir Pakete und Effekte im Shop.`,
       `Help the community grow! This link contains your invite code: your friend has to create an account through it. Once they are online ${ref.days} days in a row, you get ${coins} coins (up to ${ref.max} times). Use them for packs and effects in the shop.`),

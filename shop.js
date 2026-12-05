@@ -147,6 +147,7 @@ function einladung() {
   const link = el("input", { type: "text", readOnly: true, value: einladungsLink(daten.ref.code) });
   return el("div", { class: "shopKarte" },
     el("h3", { textContent: L("Freunde einladen", "Invite friends") }),
+    el("strong", { textContent: "earn coins", style: "color:#ff4d4d;font-weight:800;text-transform:none;letter-spacing:.03em" }),
     el("small", { textContent: L(
       `Für jeden geworbenen Spieler, der ein eigenes Konto anlegt und ${daten.ref.days} Tage in Folge online ist, bekommst du ${daten.ref.reward} Coins (höchstens 20 Einladungen). Dein Einladungscode steckt im Link, das Konto muss darüber erstellt werden. Teile diesen Link:`,
       `For every player you bring in who creates an account and is online ${daten.ref.days} days in a row you get ${daten.ref.reward} coins (up to 20 invitations). Your invite code is part of the link, the account has to be created through it. Share this link:`) }),

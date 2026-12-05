@@ -37,7 +37,9 @@ function naechstes() {
     naechstes();
   };
   knopf.onclick = zu;
-  karte.append(titel, text);
+  karte.append(titel);
+  if (p.lockruf) karte.append(Object.assign(document.createElement("strong"), { textContent: p.lockruf, style: "color:#ff4d4d;font-weight:800;text-transform:none;letter-spacing:.03em" }));
+  karte.append(text);
   for (const [name, wert] of p.kopieren || []) {
     const zeile = document.createElement("label");
     const feld = Object.assign(document.createElement("input"), { type: "text", readOnly: true, value: wert });
