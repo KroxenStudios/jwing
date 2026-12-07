@@ -30,21 +30,33 @@ export async function zeigeWerbung() {
     try { ref = { ...ref, code: (await Konto.anfrage("GET", "/ref")).code }; } catch { return; }
     Konto.standSetzen({ ref });
   }
-  if (!ref.code || imWeg()) return;
-  const coins = ref.reward.toLocaleString(WG?.lang === "en" ? "en-GB" : "de-DE");
-  zeigePopup({
-    id: "werbung",
-    titel: L("Freunde werben, Coins verdienen", "Invite friends, earn coins"),
-    lockruf: "earn coins",
-    text: L(
-      `Hilf der Community zu wachsen! In diesem Link steckt dein Einladungscode: Dein Freund muss sich darüber ein Konto erstellen. Ist er dann ${ref.days} Tage in Folge online, bekommst du ${coins} Coins (höchstens ${ref.max} Mal). Damit kaufst du dir Pakete und Effekte im Shop.`,
-      `Help the community grow! This link contains your invite code: your friend has to create an account through it. Once they are online ${ref.days} days in a row, you get ${coins} coins (up to ${ref.max} times). Use them for packs and effects in the shop.`),
-    kopieren: [["Link", einladungsLink(ref.code)]],
-    knopf: L("Schließen", "Close"),
-    zweit: { text: L("Heute nicht mehr", "Not again today"), tu: () => { try { localStorage.setItem(PAUSE, heute()); } catch {} } },
-    dauer: 30000
-  });
+if (!ref.code || imWeg()) return;
+
+const link = einladungsLink(ref.code);
+
+try {
+  await navigator.clipboard.writeText(link);
+} catch (err) {
+  console.warn("Link konnte nicht in die Zwischenablage kopiert werden:", err);
 }
+
+const coins = ref.reward.toLocaleString(WG?.lang === "en" ? "en-GB" : "de-DE");
+zeigePopup({
+  id: "werbung",
+  titel: L("Freunde werben, Coins verdienen", "Invite friends, earn coins"),
+  lockruf: "earn coins",
+  text: L(
+    `Hilf der Community zu wachsen! In diesem Link steckt dein Einladungscode: Dein Freund muss sich darüber ein Konto erstellen. Ist er dann ${ref.days} Tage in Folge online, bekommst du ${coins} Coins (höchstens ${ref.max} Mal). Damit kaufst du dir Pakete und Effekte im Shop.`,
+    `Help the community grow! This link contains your invite code: your friend has to create an account through it. Once they are online ${ref.days} days in a row, you get ${coins} coins (up to ${ref.max} times). Use them for packs and effects in the shop.`
+  ),
+  kopieren: [["Link", link]],
+  knopf: L("Schließen", "Close"),
+  zweit: {
+    text: L("Heute nicht mehr", "Not again today"),
+    tu: () => { try { localStorage.setItem(PAUSE, heute()); } catch {} }
+  },
+  dauer: 30000
+});
 
 export function startWerbung() {
   let warUnterwegs = false;
