@@ -60,7 +60,8 @@ export async function zeigeWerbung() {
         ...ref,
         code: (await Konto.anfrage("GET", "/ref")).code
       };
-    } catch {
+    } catch (err) {
+      console.warn("Einladungscode konnte nicht geladen werden:", err);
       return;
     }
 
@@ -70,14 +71,7 @@ export async function zeigeWerbung() {
   if (!ref.code || imWeg()) return;
 
   const link = einladungsLink(ref.code);
-
-  try {
-    await navigator.clipboard.writeText(link);
-  } catch (err) {
-    console.warn("Link konnte nicht automatisch kopiert werden:", err);
-  }
-
-  const coins = ref.reward.toLocaleString(
+  const coins = (ref.reward ?? 0).toLocaleString(
     window.WG?.lang === "en" ? "en-GB" : "de-DE"
   );
 
