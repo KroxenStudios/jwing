@@ -1326,3 +1326,20 @@ body.touch #hud #chatBtn { padding: 2px 8px; }
 .chatBlase small { color: var(--muted); font-size: 11px; }
 .chatEingabe { display: flex; gap: 6px; }
 .chatEingabe input { flex: 1; min-width: 0; }
+
+.streakKarte { display: inline-flex; align-items: center; gap: 10px; margin: 10px 0 4px; padding: 8px 16px 8px 12px; border: 1px solid #ff9a4d66; border-radius: 14px; background: linear-gradient(135deg, #ff9a4d22, #ff4d4d14); }
+.streakKarte svg { width: 34px; height: 34px; fill: #ff9a4d; filter: drop-shadow(0 0 6px #ff9a4d88); }
+.streakKarte b { font-size: 32px; line-height: 1; color: #ffb877; font-variant-numeric: tabular-nums; }
+.streakKarte small { color: var(--muted); font-size: 13px; max-width: 5.5em; line-height: 1.15; }
+.streakKarte.klein { margin: 0; padding: 3px 10px 3px 7px; gap: 6px; border-radius: 999px; }
+.streakKarte.klein svg { width: 18px; height: 18px; }
+.streakKarte.klein b { font-size: 16px; }
+.streakKarte.klein small { max-width: none; font-size: 11px; }
+.abzeichenReihe.gross { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin: 12px 0; }
+.abzeichenKachel { display: grid; gap: 3px; padding: 10px 12px; border: 1px solid var(--farbe); border-radius: 12px; background: color-mix(in srgb, var(--farbe) 11%, rgba(12, 16, 24, .72)); }
+.abzeichenKachel b { color: var(--farbe); font-size: 16px; letter-spacing: .02em; }
+.abzeichenKachel small { color: var(--muted); font-size: 12px; line-height: 1.3; }
+.chatProfil { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chatProfil .abzeichenReihe { margin: 0 !important; }
+@media (prefers-reduced-motion: no-preference) { .streakKarte svg { animation: flammeWackeln 2.4s ease-in-out infinite; transform-origin: 50% 90%; } }
+@keyframes flammeWackeln { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.08) rotate(2deg); } }

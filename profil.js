@@ -1,4 +1,4 @@
-import { abzeichenLeiste } from "./abzeichen.js";
+import { abzeichenLeiste, streakKarte } from "./abzeichen.js";
 import { Konto } from "./accounts.js";
 
 const L = (de, en) => (window.WG ? WG.L(de, en) : de);
@@ -133,13 +133,13 @@ export async function zeigeProfil(container, name, opts = {}) {
 
   container.replaceChildren(
     kopf,
-    abzeichenLeiste(p.abzeichen),
+    streakKarte(p.streak) || "",
+    abzeichenLeiste(p.abzeichen, { gross: true }),
     el("p", { class: "profilBio", textContent: p.bio || L("Keine Bio.", "No bio.") }),
     el("div", { class: "profilZahlen" },
       el("span", { textContent: `${p.models.length} ${L("Fahrzeuge", "vehicles")}` }),
       el("span", { textContent: `${p.downloads} Downloads` }),
-      el("span", {}, sterne(p.avg), ` ${sterneText(p.avg, p.n)}`),
-      typeof p.streak === "number" && p.streak > 0 ? el("span", { class: "streakZahl", title: L("Tage in Folge angemeldet", "Days in a row signed in"), textContent: `🔥 ${p.streak}` }) : ""),
+      el("span", {}, sterne(p.avg), ` ${sterneText(p.avg, p.n)}`)),
     el("div", { class: "kontoLinks profilFreund" }, ...freund),
     sicherheit.length ? el("div", { class: "kontoLinks profilFreund" }, ...sicherheit) : "",
     el("h3", { textContent: L("Fahrzeuge", "Vehicles") }), liste);
