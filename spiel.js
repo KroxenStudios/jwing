@@ -22,6 +22,7 @@ import { startModelle } from "./modelle.js";
 import { zeigeProfil } from "./profil.js";
 import { startRaeume, raumName, raumTitel } from "./raeume.js";
 import { startMessenger } from "./messenger.js";
+import { startRad } from "./rad.js";
 import { startShop } from "./shop.js";
 import { sitzRechte, filtereEingabe, fremdeEingabe, mischeEingaben } from "./eingabe.js";
 import { messeSensoren, animiereSensoren, erzeugeSensorHud } from "./sensorik.js";
@@ -5857,6 +5858,7 @@ startEntwickler({
 }
 startRaeume({ httpBasis: serverBasis(), aktuell: () => raumId, wechseln: wechsleRaum });
 startMessenger({ konto: Konto, raum: () => raumId, wechseln: wechsleRaum });
+startRad({ konto: Konto });
 {
   const warnung = Konto.warnungText();
   if (warnung) meldung(warnung, 12000);
