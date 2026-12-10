@@ -1377,6 +1377,14 @@ body.touch #hud #radBtn { padding: 2px 8px; }
 
 #ladenFenster { position: fixed; right: 18px; top: 50%; transform: translateY(-50%); z-index: 44; width: min(320px, calc(100vw - 36px)); max-height: 82vh; overflow: auto; color: #f4f7fb; font: 15px system-ui, sans-serif; }
 #ladenFenster[hidden], body.menue #ladenFenster { display: none; }
+#aufzugFenster { position: fixed; right: 18px; top: 50%; transform: translateY(-50%); z-index: 45; width: 232px; max-height: 70vh; display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 2px solid #9aa7b5; border-radius: 14px; background: #1b222c; color: #eef3f9; font: 15px system-ui, sans-serif; }
+body.menue #aufzugFenster { display: none; }
+#aufzugFenster header { display: flex; justify-content: space-between; align-items: center; }
+#aufzugFenster div { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; overflow-y: auto; }
+#aufzugFenster button { aspect-ratio: 1; border: 1px solid #8794a3; border-radius: 50%; background: #2d3744; color: inherit; font: inherit; cursor: pointer; }
+#aufzugFenster header button { width: 32px; }
+#aufzugFenster button.spitze { border-color: #ffcc33; color: #ffcc33; }
+#aufzugFenster button:disabled { background: #ffcc33; color: #1b222c; cursor: default; }
 .ladenKarte { background: #3a2a1d; border: 3px solid #b07a45; border-radius: 6px; padding: 0 16px 16px; display: grid; gap: 7px; }
 .ladenMarkise { height: 16px; margin: 0 -16px 6px; background: repeating-linear-gradient(90deg, #d6463c 0 22px, #f1e9d8 22px 44px); }
 .ladenKarte p { margin: 0; font-size: 12px; opacity: 0.7; }

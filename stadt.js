@@ -4,8 +4,11 @@ import { zufahrt, VORPLATZ } from "./stadtboden.js";
 import { erzeugePassanten } from "./passanten.js";
 import { erzeugeVerkehr } from "./verkehr.js";
 import { erzeugeInnen } from "./innen.js";
-import { erzeugeTaschen } from "./tasche.js";
+import { erzeugeTaschen, LIFT_AB } from "./tasche.js";
 import { spiegelBild } from "./spiegel.js";
+import { erzeugeFassade } from "./fassade.js";
+import { erzeugeHochbahn } from "./hochbahn.js";
+import { erzeugeAufzug } from "./aufzug.js";
 
 const NAMEN = { laden: ["Laden", "Shop"], kiosk: ["Kiosk", "Kiosk"], cafe: ["Café", "Café"], baecker: ["Bäckerei", "Bakery"], werkstatt: ["Werkstatt", "Garage"] };
 const L = (de, en) => (window.WG ? WG.L(de, en) : de);
@@ -35,6 +38,9 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
   hell.emissive.set("#ffd27a");
   hell.emissiveIntensity = 0;
 
+  const fassade = erzeugeFassade(dunkel.envMap, boden);
+  const reklame = new THREE.MeshBasicMaterial();
+
   const huete = new Map();
   function schar(wohin, liste, stoff, form = wuerfel, schatten = true) {
     if (!liste.length) return null;
@@ -63,7 +69,9 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
     const g = new THREE.Group(), fein = new THREE.Group(), tafeln = new THREE.Group();
     wurzel.add(g);
     g.add(fein, tafeln);
-    schar(g, k.kisten.filter(q => !q.giebel), mauer);
+    schar(g, k.kisten.filter(q => !q.giebel && !q.fassade), mauer);
+    schar(g, k.kisten.filter(q => q.fassade), fassade.stoff);
+    schar(g, k.neon, reklame, wuerfel, false);
     schar(g, k.kisten.filter(q => q.giebel), mauer, prisma);
     schar(g, k.kronen, laubStoff, kugel);
     schar(fein, k.glas.filter(f => !f.an), dunkel, wuerfel, false);
@@ -118,6 +126,8 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
   const taschen = erzeugeTaschen({ gruppe: wurzel, world, RAPIER, wuerfel, boden });
   const passanten = erzeugePassanten({ gruppe: leben, bloecke: plan.bloecke });
   const verkehr = erzeugeVerkehr({ gruppe: leben, world, RAPIER, boden });
+  const hochbahn = erzeugeHochbahn({ gruppe: wurzel, world, RAPIER, boden, wuerfel });
+  const aufzug = erzeugeAufzug();
 
   const hier = new THREE.Vector3();
   const lokal = p => ({ x: p.x, y: p.y - boden, z: p.z });
@@ -145,26 +155,36 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
     } else if (ziel.zimmer >= 12) melde(L("Moment … das war von aussen doch viel kleiner", "Wait … this looked much smaller from outside"), 4500);
   }
 
-  function imStock(l) {
+  function raus(haus, nr, { versetze }) {
+    const s = innen.vorTreppe(nr);
+    versetze({ x: s.x, y: boden + 0.6, z: s.z }, haus.vorne > 0 ? Math.PI : 0);
+    taschen.schliesse();
+  }
+
+  function rufe(haus, nr, hier, steht, hilfe) {
+    aufzug.oeffne({
+      etagen: haus.etagen, hier, steht,
+      waehle(n) {
+        if (n === 0 && !innen.geraeumig(nr)) raus(haus, nr, hilfe);
+        else betrete(haus, nr, n, "lift", hilfe);
+      }
+    });
+  }
+
+  function imStock(l, steht) {
     const was = taschen.stelle(l);
     if (!was) return null;
     const { haus, nr, etage } = taschen.wo();
     const spitze = haus.etagen - 1;
     const gehe = (text, nach, bei) => ({ text, tu: hilfe => betrete(haus, nr, nach, bei, hilfe) });
     if (was === "hoch") return gehe(L("Treppe hoch (E)", "Go upstairs (E)"), etage + 1, "runter");
-    if (was === "lift") {
-      return etage < spitze
-        ? gehe(L("Aufzug ganz nach oben (E)", "Lift to the top (E)"), spitze, "lift")
-        : gehe(L("Aufzug nach unten (E)", "Lift down (E)"), 1, "lift");
-    }
+    if (was === "lift") return { text: L("Aufzug (E)", "Lift (E)"), tu: hilfe => rufe(haus, nr, etage, steht, hilfe) };
     if (was === "runter" && (etage > 1 || innen.geraeumig(nr))) return gehe(L("Treppe runter (E)", "Go downstairs (E)"), etage - 1, "hoch");
+    if (was === "runter") return { text: L("Treppe runter (E)", "Go downstairs (E)"), tu: hilfe => raus(haus, nr, hilfe) };
     return {
-      text: was === "runter" ? L("Treppe runter (E)", "Go downstairs (E)") : L("Haus verlassen (E)", "Leave house (E)"),
+      text: L("Haus verlassen (E)", "Leave house (E)"),
       tu({ versetze }) {
-        if (was === "runter") {
-          const s = innen.vorTreppe(nr);
-          versetze({ x: s.x, y: boden + 0.6, z: s.z }, haus.vorne > 0 ? Math.PI : 0);
-        } else versetze({ x: haus.x, y: boden + 0.5, z: haus.z + haus.vorne * (haus.t / 2 + 0.7) }, haus.vorne > 0 ? Math.PI : 0);
+        versetze({ x: haus.x, y: boden + 0.5, z: haus.z + haus.vorne * (haus.t / 2 + 0.7) }, haus.vorne > 0 ? Math.PI : 0);
         taschen.schliesse();
       }
     };
@@ -188,14 +208,17 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
     zoneBei: p => zoneBei(p.x, p.z),
     aktionBei(p) {
       const l = lokal(p);
-      if (taschen.aktiv()) return imStock(l);
+      const steht = { x: p.x, y: p.y, z: p.z };
+      if (taschen.aktiv()) return imStock(l, steht);
       const stiege = innen.treppeBei(l);
       if (stiege) {
         const { nr, haus } = stiege;
         const frei = !(haus.art in NAMEN) || offeneStiegen.has(nr);
-        return frei
-          ? { text: L("Treppe hoch (E)", "Go upstairs (E)"), tu: hilfe => betrete(haus, nr, 1, "runter", hilfe) }
-          : { text: L("Privates Treppenhaus aufbrechen (E)", "Break into stairwell (E)"), tu: ({ knacke }) => knacke(`stiege${nr}`, () => offeneStiegen.add(nr), SICHERUNG[haus.zone]) };
+        const lift = haus.etagen >= LIFT_AB;
+        if (!frei) return { text: lift ? L("Privaten Aufzug aufbrechen (E)", "Break into lift (E)") : L("Privates Treppenhaus aufbrechen (E)", "Break into stairwell (E)"), tu: ({ knacke }) => knacke(`stiege${nr}`, () => offeneStiegen.add(nr), SICHERUNG[haus.zone]) };
+        return lift
+          ? { text: L("Aufzug (E)", "Lift (E)"), tu: hilfe => rufe(haus, nr, 0, steht, hilfe) }
+          : { text: L("Treppe hoch (E)", "Go upstairs (E)"), tu: hilfe => betrete(haus, nr, 1, "runter", hilfe) };
       }
       const tuer = innen.tuerBei(l);
       if (!tuer) return null;
@@ -224,6 +247,9 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
       hier.y -= boden;
       hell.emissiveIntensity = (1 - tag) * 0.8;
       hell.envMapIntensity = dunkel.envMapIntensity = 0.12 + tag * 0.88;
+      fassade.licht(tag);
+      hochbahn.takt(dt);
+      if (aufzug.offen()) aufzug.pruefe(wer);
 
       let gebaut = false;
       for (const k of kacheln) {

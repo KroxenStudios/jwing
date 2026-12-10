@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import { moebliere } from "./moebel.js";
 
-const HOCH = 140, ZELLE_B = 7.4, ZELLE_T = 8.2, WAND = 2.3, LUECKE = 1.7;
+export const LIFT_AB = 5;
+const HOCH = 460, ZELLE_B = 7.4, ZELLE_T = 8.2, WAND = 2.3, LUECKE = 1.7;
 const ZUSCHNITT = [[2, 2], [2, 3], [3, 2], [3, 3], [2, 4], [3, 4], [4, 4], [5, 6]];
 const TAPETE = { vorstadt: ["#c9bda6", "#a9b9b0", "#c4a39a", "#a8aec2", "#d3c9a0"], arm: ["#8a7d68", "#76766a", "#85706a"], mitte: ["#dad6ce", "#2f3a4a", "#4a3b3b", "#c9ced6"] };
 const ENG = { arm: [[1, 1], [2, 1], [1, 2]], vorstadt: [[2, 1], [2, 2], [1, 2]], mitte: [[2, 2], [3, 2], [2, 3], [3, 3]] };
@@ -33,7 +34,7 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden }) {
     const tapeten = TAPETE[haus.zone];
     const teile = [], muenzen = [], farbe = tapeten[(haus.saat + (haus.zone === "mitte" ? etage : 0)) % tapeten.length];
     const kiste = (x, y, z, b, h, t, f, fest = true) => teile.push({ x, y, z, b, h, t, farbe: f, fest });
-    const taler = (i, k, n, x, z) => muenzen.push({ id: 100000 + nr * 10000 + etage * 200 + (i * 10 + k) * 3 + n, x, z });
+    const taler = (i, k, n, x, z) => muenzen.push({ id: 100000 + nr * 100000 + etage * 200 + (i * 10 + k) * 3 + n, x, z });
 
     kiste(haus.x, -0.2, haus.z, breit + 0.4, 0.4, tief + 0.4, arm ? "#6e5d47" : haus.zone === "mitte" ? "#5a5e66" : "#9d8566");
     function wandzug(vonX, vonZ, laengs, lang, luecke) {
@@ -59,8 +60,8 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden }) {
       stellen.push({ art: "tuer", x: tuer.x, z: vorn - 0.6 });
     } else {
       stellen.push({ art: "runter", x: tuer.x - 0.5, z: vorn - 0.9 });
-      if (haus.etagen > 7) stellen.push({ art: "lift", x: tuer.x + 2.2, z: vorn - 0.8 });
     }
+    if (haus.etagen >= LIFT_AB) stellen.push({ art: "lift", x: tuer.x + 2.4, z: vorn - 0.8 });
     if (etage < haus.etagen - 1) stellen.push({ art: "hoch", x: links + breit - 1.15, z: hinten + 1.15 });
 
     for (let i = 0; i < spalten; i++) {
@@ -98,12 +99,13 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden }) {
         kiste(p.x, 0.78, vorn - 0.14, 1.1, 1.56, 0.08, "#6b4a2d", false);
         kiste(p.x + 0.35, 0.75, vorn - 0.2, 0.1, 0.1, 0.06, "#e8c13d", false);
       } else if (p.art === "lift") {
+        kiste(p.x, 0.03, p.z, 1.2, 0.04, 1.1, "#ffcc33", false);
         kiste(p.x, 0.9, vorn - 0.14, 1.2, 1.8, 0.08, "#b9c2cc", false);
         kiste(p.x, 0.9, vorn - 0.19, 0.04, 1.7, 0.03, "#2a3038", false);
         kiste(p.x, 1.98, vorn - 0.2, 0.5, 0.14, 0.04, "#ffb02e", false);
       } else if (p.art === "hoch") {
-        for (let n = 0; n < 6; n++) kiste(p.x, 0.12 + n * 0.17, p.z + 0.65 - n * 0.27, 1.2, 0.12, 0.3, "#c9a06a", false);
-        kiste(p.x + 0.66, 0.75, p.z, 0.07, 1.5, 0.07, "#3d434c", false);
+        for (let n = 0; n < 8; n++) kiste(p.x, (n + 1) * 0.11, p.z + 0.65 - n * 0.2, 1.2, (n + 1) * 0.22, 0.2, n % 2 ? "#e8b45c" : "#c98f3e", false);
+        for (const k of [-1, 1]) kiste(p.x + k * 0.66, 0.95, p.z, 0.08, 1.9, 0.08, "#ffcc33", false);
       } else {
         kiste(p.x, 0.025, p.z, 1.25, 0.04, 1.25, "#121418", false);
         for (let n = 0; n < 4; n++) kiste(p.x, 0.06, p.z - 0.45 + n * 0.3, 1.05 - n * 0.16, 0.03, 0.16, "#8a6f4c", false);
