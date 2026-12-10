@@ -1,65 +1,107 @@
 import * as THREE from "three";
 import { moebliere } from "./moebel.js";
 
-const REIN = 26, RAUS = 38;
+const REIN = 15, RAUS = 24;
+const KITTEL = ["#c0453d", "#2f6fa8", "#3c8a52", "#7a559c"];
 
-export function erzeugeInnen({ gruppe, world, RAPIER, raeume, wuerfel }) {
+export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, figur }) {
   const stoff = new THREE.MeshStandardMaterial({ roughness: 0.85, emissive: "#ffcf8a", emissiveIntensity: 0 });
+  const gold = new THREE.MeshStandardMaterial({ color: "#f2d230", metalness: 0.7, roughness: 0.3, emissive: "#6b5500" });
+  const taler = new THREE.CylinderGeometry(0.14, 0.14, 0.04, 16);
   const schwarz = new THREE.MeshBasicMaterial({ color: "#07090c" });
   const lage = new THREE.Matrix4(), ort = new THREE.Vector3(), mass = new THREE.Vector3(), gerade = new THREE.Quaternion(), ton = new THREE.Color();
 
-  const tueren = raeume.flatMap((r, nr) => r.tueren.map(t => ({ ...t, x: r.x, nr })));
-  const vorhang = new THREE.InstancedMesh(wuerfel, schwarz, tueren.length);
-  function haengen(i, zu) {
-    const t = tueren[i];
-    vorhang.setMatrixAt(i, lage.compose(ort.set(t.x, t.h / 2, t.z), gerade, zu ? mass.set(t.b, t.h, 0.08) : mass.setScalar(0)));
+  const vorhang = new THREE.InstancedMesh(wuerfel, schwarz, haeuser.length);
+  function haengen(nr, zu) {
+    const h = haeuser[nr];
+    vorhang.setMatrixAt(nr, lage.compose(ort.set(h.x, h.tuer.h / 2, h.z + h.vorne * (h.t / 2 - 0.12)), gerade, zu ? mass.set(h.tuer.b, h.tuer.h, 0.04) : mass.setScalar(0)));
     vorhang.instanceMatrix.needsUpdate = true;
   }
-  tueren.forEach((_, i) => haengen(i, true));
-  vorhang.computeBoundingSphere();
+  haeuser.forEach((_, nr) => haengen(nr, true));
+  vorhang.frustumCulled = false;
   gruppe.add(vorhang);
 
   const bewohnt = new Map();
 
   function einziehen(nr) {
-    const teile = moebliere(raeume[nr]);
+    const h = haeuser[nr];
+    const { teile, theke, muenze } = moebliere(h);
     const netz = new THREE.InstancedMesh(wuerfel, stoff, teile.length);
     const klumpen = [];
     teile.forEach((k, i) => {
       netz.setMatrixAt(i, lage.compose(ort.set(k.x, k.y, k.z), gerade, mass.set(k.b, k.h, k.t)));
       netz.setColorAt(i, ton.set(k.farbe));
-      if (k.fest) klumpen.push(world.createCollider(RAPIER.ColliderDesc.cuboid(k.b / 2, k.h / 2, k.t / 2).setTranslation(k.x, k.y, k.z)));
+      if (k.fest) klumpen.push(world.createCollider(RAPIER.ColliderDesc.cuboid(k.b / 2, k.h / 2, k.t / 2).setTranslation(k.x, k.y + boden, k.z)));
     });
     netz.castShadow = netz.receiveShadow = true;
     netz.computeBoundingSphere();
     gruppe.add(netz);
-    bewohnt.set(nr, { netz, klumpen });
-    tueren.forEach((t, i) => t.nr === nr && haengen(i, false));
+
+    let wirt = null, stueck = null;
+    if (theke && figur) {
+      wirt = figur(KITTEL[h.saat % KITTEL.length]);
+      wirt.scale.setScalar(0.62);
+      wirt.position.set(theke.verkaeufer.x, 0.12, theke.verkaeufer.z);
+      wirt.rotation.y = theke.blick;
+      gruppe.add(wirt);
+    }
+    if (muenze) {
+      stueck = new THREE.Mesh(taler, gold);
+      stueck.position.set(muenze.x, 0.42, muenze.z);
+      stueck.rotation.x = Math.PI / 2;
+      gruppe.add(stueck);
+    }
+    bewohnt.set(nr, { netz, klumpen, wirt, stueck, theke });
+    haengen(nr, false);
   }
 
   function ausziehen(nr) {
-    const { netz, klumpen } = bewohnt.get(nr);
+    const { netz, klumpen, wirt, stueck } = bewohnt.get(nr);
     gruppe.remove(netz);
     netz.dispose();
+    if (wirt) {
+      gruppe.remove(wirt);
+      wirt.traverse(o => o.isMesh && o.geometry.dispose());
+      for (const m of wirt.userData.eigeneStoffe || []) m.dispose();
+    }
+    if (stueck) gruppe.remove(stueck);
     for (const c of klumpen) world.removeCollider(c, false);
     bewohnt.delete(nr);
-    tueren.forEach((t, i) => t.nr === nr && haengen(i, true));
+    haengen(nr, true);
   }
 
-  const abstand = (r, p) => Math.hypot(Math.max(0, Math.abs(p.x - r.x) - r.b / 2), Math.max(0, Math.abs(p.z - r.z) - r.t / 2), Math.max(0, p.y - 6));
+  const abstand = (h, p) => Math.hypot(Math.max(0, Math.abs(p.x - h.x) - h.b / 2), Math.max(0, Math.abs(p.z - h.z) - h.t / 2), Math.max(0, p.y - 5));
 
   return {
     bewohnt,
-    takt(blick, tag) {
-      stoff.emissiveIntensity = (1 - tag) * 0.22;
-      for (const nr of bewohnt.keys()) if (abstand(raeume[nr], blick) > RAUS) ausziehen(nr);
+    takt(blick, tag, zeit) {
+      stoff.emissiveIntensity = (1 - tag) * 0.2;
+      for (const nr of bewohnt.keys()) if (abstand(haeuser[nr], blick) > RAUS) ausziehen(nr);
       let naechster = -1, nah = REIN;
-      raeume.forEach((r, nr) => {
-        if (bewohnt.has(nr)) return;
-        const d = abstand(r, blick);
+      for (let nr = 0; nr < haeuser.length; nr++) {
+        if (bewohnt.has(nr)) continue;
+        const d = abstand(haeuser[nr], blick);
         if (d < nah) { nah = d; naechster = nr; }
-      });
+      }
       if (naechster >= 0) einziehen(naechster);
+      for (const b of bewohnt.values()) if (b.stueck) b.stueck.rotation.z = zeit * 2.4;
+    },
+    thekeBei(p) {
+      for (const [nr, b] of bewohnt) {
+        if (b.theke && p.y < 1.5 && Math.hypot(p.x - b.theke.kunde.x, p.z - b.theke.kunde.z) < 1.1) return { nr, art: haeuser[nr].art };
+      }
+      return null;
+    },
+    greifMuenze(p, schon) {
+      for (const [nr, b] of bewohnt) {
+        if (!b.stueck) continue;
+        if (schon(nr)) { gruppe.remove(b.stueck); b.stueck = null; continue; }
+        if (p.y > 1.5 || Math.hypot(p.x - b.stueck.position.x, p.z - b.stueck.position.z) > 0.5) continue;
+        gruppe.remove(b.stueck);
+        b.stueck = null;
+        return nr;
+      }
+      return -1;
     }
   };
 }

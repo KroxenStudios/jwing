@@ -59,6 +59,8 @@ import { erzeugeEinstellungen } from "./einstellungen.js";
 import { baueGewaesser, gewaesserTakt, tauchDunst } from "./gewaesserbild.js";
 import { ladeFundus } from "./assets/satz.js";
 import { baueStadt } from "./stadt.js";
+import { ebneStadt } from "./stadtboden.js";
+import { erzeugeLaeden } from "./laden.js";
 import { Behaelter, erzeugeInventarUi, hash53, neuerCode, registriere as registriereDinge } from "./inventar.js";
 import { erzeugeDingEditor } from "./dingeditor.js";
 
@@ -222,7 +224,7 @@ const TEXTE = {
   "Offline – du kannst trotzdem bauen und fahren": "Offline – you can still build and drive",
   "frei": "free", "Aussteigen (X)": "Get out (X)", "Einsteigen (X)": "Get in (X)", "schwerelos": "weightless", "Weltraum": "space", "Mond": "Moon",
   "Losfahren": "Drive", "Zum Parkplatz": "To parking lot", "zurück": "back", "KAMERA": "CAMERA", "Gast": "Guest",
-  "Startbahn · 1,4 km": "Runway · 1.4 km", "Start: Parkplatz": "Start: parking lot", "Start: Hafen": "Start: harbour", "Start: Haus": "Start: house", "Haus bauen (Editor)": "Build a house (editor)", "Haus gewählt": "House chosen", "Inventar (I)": "Inventory (I)", "Abgeschlossen – dir fehlt der Hausschlüssel": "Locked – you need the house key", "Abgeschlossen – du brauchst den Autoschlüssel": "Locked – you need the car key", "Kein Autoschlüssel im Inventar: du stehst neben dem abgeschlossenen Fahrzeug": "No car key in your inventory: you stand next to the locked vehicle", "Hausschlüssel im Inventar": "House key in your inventory", "Ersatzschlüssel gemacht": "Spare key made", "Keine Antwort vom Server": "No answer from the server", "Hier wohnt gerade niemand": "Nobody lives here right now", "Truhe": "Chest", "Briefkasten": "Mailbox", "Tür schließen (E)": "Close door (E)", "Innentür öffnen (E)": "Open inner door (E)", "Tür aufschließen (E)": "Unlock door (E)", "Tür: abgeschlossen": "Door: locked", "Klappe öffnen / schließen (E)": "Open / close hatch (E)", "Truhe öffnen (E)": "Open chest (E)", "Briefkasten öffnen (E)": "Open mailbox (E)", "Inventar voll": "Inventory full", "→ Großer Parkplatz": "→ Big parking lot", "→ Zum Haus": "→ Back to the house", "→ Hafen": "→ Harbour", "Hauptmenü": "Main menu", "Start: Flugplatz": "Start: airfield", "Öffnen / Schließen (E)": "Open / close (E)", "Hafen": "Harbour",
+  "Startbahn · 1,4 km": "Runway · 1.4 km", "Start: Parkplatz": "Start: parking lot", "Start: Hafen": "Start: harbour", "Start: Haus": "Start: house", "Haus bauen (Editor)": "Build a house (editor)", "Haus gewählt": "House chosen", "Inventar (I)": "Inventory (I)", "Abgeschlossen – dir fehlt der Hausschlüssel": "Locked – you need the house key", "Abgeschlossen – du brauchst den Autoschlüssel": "Locked – you need the car key", "Kein Autoschlüssel im Inventar: du stehst neben dem abgeschlossenen Fahrzeug": "No car key in your inventory: you stand next to the locked vehicle", "Hausschlüssel im Inventar": "House key in your inventory", "Ersatzschlüssel gemacht": "Spare key made", "Keine Antwort vom Server": "No answer from the server", "Hier wohnt gerade niemand": "Nobody lives here right now", "Truhe": "Chest", "Briefkasten": "Mailbox", "Tür schließen (E)": "Close door (E)", "Innentür öffnen (E)": "Open inner door (E)", "Tür aufschließen (E)": "Unlock door (E)", "Tür: abgeschlossen": "Door: locked", "Klappe öffnen / schließen (E)": "Open / close hatch (E)", "Truhe öffnen (E)": "Open chest (E)", "Briefkasten öffnen (E)": "Open mailbox (E)", "Inventar voll": "Inventory full", "→ Großer Parkplatz": "→ Big parking lot", "→ Zum Haus": "→ Back to the house", "→ Hafen": "→ Harbour", "→ Stadt": "→ Downtown", "Einkaufen (E)": "Shop (E)", "Dein Fahrzeug hat keinen Tank": "Your vehicle has no tank", "Vollgetankt": "Tank filled", "Gerade gibt es nichts zu reparieren": "Nothing to repair right now", "Fahrzeug repariert": "Vehicle repaired", "Hauptmenü": "Main menu", "Start: Flugplatz": "Start: airfield", "Öffnen / Schließen (E)": "Open / close (E)", "Hafen": "Harbour",
   "Weltrand: du tauchst auf der anderen Seite auf": "World edge: you reappear on the other side",
   "Kart": "Kart", "Dragster": "Dragster", "Einkaufswagen": "Shopping cart", "Geländewagen": "Off-roader",
   "Flugzeug": "Plane", "Kranwagen": "Crane truck", "Zugmaschine mit Anhänger": "Truck with trailer",
@@ -602,6 +604,7 @@ function baueWelt() {
   if (WELTDATEN) {
     if (PLAETZE) { ebneGrundstuecke(WELTDATEN, PLAETZE); setzePlaetze(PLAETZE); }   // jedes grundstück eingeebnet (vor dem gelände)
     else flacheWohngegendAb(WELTDATEN);   // eigene, ebene fläche für die wohngegend, weit weg vom flughafen (vor dem gelände)
+    ebneStadt(WELTDATEN);
     wendeGelaendeAn(WELTDATEN, WELT?.gelaende);
     if (WELT?.gelaende || SEEN.length) raeumeUfer(WELTDATEN);
     gelaendeNetz = baueGelaende({ d: WELTDATEN, RAPIER, world, scene, box: statischeBox });
@@ -824,7 +827,7 @@ const pylonen = [];
 if (WELTDATEN) meerRand(WELTDATEN);
 baueWelt();
 const meer = WELTDATEN ? baueMeer({ RAPIER, world, scene: heimat, box: statischeBox, schild: textSprite, d: WELTDATEN, hafenName: tr("Hafen") }) : null;
-const STADTTEIL = baueStadt({ gruppe: heimat, world, RAPIER, schild: textSprite });
+const STADTTEIL = baueStadt({ gruppe: heimat, world, RAPIER, schild: textSprite, figur: spielfigur, gelaende: WELTDATEN });
 if (WELTDATEN) himmel.setzeKarte(WELTDATEN, {
   inseln: alleInseln(WELTDATEN),
   flaechen: [
@@ -962,6 +965,30 @@ function kisteAnfrage(msg) {
     socket.send(JSON.stringify({ type: "kiste", ...msg }));
   });
 }
+let werkstattOrt = null;
+const LAEDEN = erzeugeLaeden({
+  inv: INV,
+  L: (de, en) => (window.WG ? WG.L(de, en) : de),
+  meldung: (t, ms) => meldung(t, ms),
+  ton: n => TON.effekt(n),
+  tanken() {
+    if (!meinFahrzeug?.tank.menge.size) return meldung(tr("Dein Fahrzeug hat keinen Tank")), false;
+    for (const i of meinFahrzeug.tank.menge.keys()) meinFahrzeug.tank.menge.set(i, plan.parts[i]?.k.kapazitaet ?? 60);
+    meldung(tr("Vollgetankt"));
+    return true;
+  },
+  reparieren() {
+    const rumpf = meinFahrzeug?.bodies[0]?.rb.translation();
+    if (!rumpf || modus !== "fahr" || fightAktiv()) return meldung(tr("Gerade gibt es nichts zu reparieren")), false;
+    const dreh = meinFahrzeug.bodies[0].rb.rotation();
+    const gier = Math.atan2(2 * (dreh.w * dreh.y + dreh.x * dreh.z), 1 - 2 * (dreh.y * dreh.y + dreh.x * dreh.x));
+    werkstattOrt = { basis: new THREE.Vector3(rumpf.x, bodenHoehe(rumpf.x, rumpf.z) + 0.8, rumpf.z), dreh: { x: 0, y: Math.sin(gier / 2), z: 0, w: Math.cos(gier / 2) } };
+    INV_UI.schliesse();
+    neuStarten();
+    meldung(tr("Fahrzeug repariert"));
+    return true;
+  }
+});
 const INV_UI = erzeugeInventarUi({
   inv: INV,
   L: (de, en) => (window.WG ? WG.L(de, en) : de),
@@ -970,6 +997,7 @@ const INV_UI = erzeugeInventarUi({
     autoHash: () => autoHash,
     ersatzAuto: () => { INV.gib({ id: "autoschluessel", n: 1, d: { code: autoCode, name: "Auto" } }); meldung("Ersatzschlüssel gemacht"); },
     meldung: t => meldung(t),
+    benutze: i => LAEDEN.benutze(i),
     nimmAusKiste: async (k, i) => {
       const r = await kisteAnfrage({ lot: k.lot, k: k.k, op: "nimm", slot: i, code: hausCode(k.lot) });
       if (r?.slots) INV_UI.aktualisiereKiste(Behaelter.aus(r.slots));
@@ -1006,7 +1034,11 @@ async function oeffneKiste(lot, k) {
 function interagiere() {
   if (!fussRb || ichSitz || fightAktiv()) return;
   const z = HAEUSER.naechstesZiel(fussRb.translation());
-  if (!z) return;
+  if (!z) {
+    const theke = STADTTEIL.thekeBei(fussRb.translation());
+    if (theke) LAEDEN.oeffne(theke.art);
+    return;
+  }
   if (z.art === "tuer") {
     if (z.block.ziel === 0 && !z.block.innen && !hatHausSchluessel(z.lot)) return TON.effekt("gesperrt"), meldung("Abgeschlossen – dir fehlt der Hausschlüssel");
     TON.effekt("tuer");
@@ -1038,7 +1070,7 @@ if (SEEN.length) seenBild = baueGewaesser(heimat, SEEN);
 let startOrt = "haus";
 try {
   const gemerkt = localStorage.getItem("bastelkarre-startort");
-  if (gemerkt === "parkplatz" || (gemerkt === "hafen" && WELTDATEN)) startOrt = gemerkt;
+  if (gemerkt === "parkplatz" || gemerkt === "stadt" || (gemerkt === "hafen" && WELTDATEN)) startOrt = gemerkt;
 } catch {}
 // steht das eigene haus (der server vergibt es mit dem parkplatz), gilt der ort "haus"; sonst der große parkplatz
 const ortHaus = lot => startOrt === "haus" && HAEUSER.hat(lot);
@@ -1542,12 +1574,12 @@ $("#btnUndo").onclick = rueckgaengig;
 $("#btnHangar").onclick = () => document.getElementById("modelleBtn")?.click();
 // der knopf nennt das ziel des nächsten klicks: vom haus zum großen parkplatz, von dort (und vom hafen) zurück zum haus
 const zeigeStartOrt = () => {
-  const ziel = startOrt === "haus" ? "→ Großer Parkplatz" : startOrt === "parkplatz" && WELTDATEN ? "→ Hafen" : "→ Zum Haus";
+  const ziel = { haus: "→ Großer Parkplatz", parkplatz: WELTDATEN ? "→ Hafen" : "→ Stadt", hafen: "→ Stadt", stadt: "→ Zum Haus" }[startOrt];
   $("#startTxt").textContent = tr(ziel);
 };
 $("#btnStart").hidden = false;
 $("#btnStart").onclick = () => {
-  startOrt = startOrt === "haus" ? "parkplatz" : startOrt === "parkplatz" && WELTDATEN ? "hafen" : "haus";
+  startOrt = { haus: "parkplatz", parkplatz: WELTDATEN ? "hafen" : "stadt", hafen: "stadt", stadt: "haus" }[startOrt];
   try { localStorage.setItem("bastelkarre-startort", startOrt); } catch {}
   zeigeStartOrt();
   wechsleBauort();
@@ -2932,8 +2964,9 @@ function steuereFuss(dt) {
     }
     return schwebe(k, tipp, vor, mx, mz, 4.2 * Math.min(1, len), dt);
   }
-  const tempo = (k.has("shift") && !touchModus ? 7 : 4.2) * Math.min(1, len);
-  if (angetippt.has("space") && !tipp && Math.abs(v.y - grund.y) < 0.3) vy = grund.y + 5.5;
+  const kraft = LAEDEN.kraft();
+  const tempo = (k.has("shift") && !touchModus ? 7 : 4.2) * Math.min(1, len) * kraft.tempo;
+  if (angetippt.has("space") && !tipp && Math.abs(v.y - grund.y) < 0.3) vy = grund.y + 5.5 * kraft.sprung;
   const t0 = fussRb.translation();
   const nahLeiter = !tipp && leiterNah(t0);
   const hoch = (k.has("w") || k.has("arrowup")) ? 1 : 0;
@@ -3435,6 +3468,15 @@ function oeffneKartenEditor(dok, herkunft = { art: "neu" }) {
 }
 
 function startBasis(lot, lift) {
+  if (werkstattOrt) {
+    const hier = werkstattOrt;
+    werkstattOrt = null;
+    return { basis: hier.basis.setY(hier.basis.y + lift), dreh: hier.dreh };
+  }
+  if (!fightAktiv() && startOrt === "stadt") {
+    const platz = STADTTEIL.start.clone().add(new THREE.Vector3(-(lot % 5) * 6, lift, 0));
+    return { basis: platz, dreh: { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } };
+  }
   if (!fightAktiv() && startOrt === "hafen" && WELTDATEN) {
     const h = hafenStart(WELTDATEN, lot);
     return { basis: new THREE.Vector3(h.x, WASSER_Y + 0.4 + lift, h.z), dreh: { x: 0, y: 1, z: 0, w: 0 } };
@@ -5570,7 +5612,10 @@ function schleife(zeit) {
   HAEUSER.aktualisiere(dt);
   {
     const nah = modus === "fahr" && fussRb && !ichSitz && !fightAktiv() ? HAEUSER.naechstesZiel(fussRb.translation()) : null;
-    if (hausKnopf.hidden === !!nah) hausKnopf.hidden = !nah;
+    const theke = !nah && modus === "fahr" && fussRb && !ichSitz && !fightAktiv() ? STADTTEIL.thekeBei(fussRb.translation()) : null;
+    if (!theke && LAEDEN.offen()) LAEDEN.zu();
+    if (hausKnopf.hidden === !!(nah || theke)) hausKnopf.hidden = !(nah || theke);
+    if (theke && hausKnopf.dataset.t !== "laden") { hausKnopf.dataset.t = "laden"; hausKnopf.textContent = tr("Einkaufen (E)"); }
     if (nah) {
       const text = nah.art === "tuer" ? (nah.block.ziel ? "Tür schließen (E)" : nah.block.innen ? "Innentür öffnen (E)" : hatHausSchluessel(nah.lot) ? "Tür aufschließen (E)" : "Tür: abgeschlossen")
         : nah.art === "leiter" ? "Leiter besteigen (E)" : nah.art === "klappe" ? "Klappe öffnen / schließen (E)" : nah.art === "truhe" ? "Truhe öffnen (E)" : "Briefkasten öffnen (E)";
@@ -5706,6 +5751,11 @@ function schleife(zeit) {
   aktualisiereLichter();
   aktualisiereHimmel(dt);
   NAVI.takt(dt, !MENUE.offen() && !hausEditor?.aktiv() && !fightAktiv());
+  if (lage.welt === "erde" && !fightAktiv() && modus === "fahr" && fussRb && !ichSitz) {
+    const fund = STADTTEIL.greifMuenze(fussRb.translation(), LAEDEN.schonGeholt);
+    if (fund >= 0) LAEDEN.fund(fund);
+  }
+  if (lage.welt === "erde" && modus === "fahr" && STADTTEIL.istDrin(fokus)) LAEDEN.begruessung();
   if (lage.welt === "erde" && !fightAktiv()) STADTTEIL.takt(dt, {
     blick: fokus, tag: tagAnteil, stoesser: rempler,
     beimTreffer: (p, wucht) => TON.effekt("landung", { abstand: camera.position.distanceTo(p.ort), staerke: Math.min(1, wucht / 20) })
@@ -5714,6 +5764,7 @@ function schleife(zeit) {
   gewaesserTakt(performance.now() / 1000);
   if (lage.welt === "erde" && !weltEditor?.aktiv()) tauchDunst(SEEN, camera, scene.fog);
   const kameraRuhig = camera.position.clone();
+  if (lage.welt === "erde") STADTTEIL.rahme(camera, modus === "fahr" && fussRb && !ichSitz ? fussRb.translation() : null, dt);
   if (kameraRuck > 0.002) {
     camera.position.x += zuf(kameraRuck * 2);
     camera.position.y += zuf(kameraRuck * 2);
