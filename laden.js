@@ -1,4 +1,5 @@
 import { Behaelter, GEGENSTAENDE } from "./inventar.js";
+import { Konto } from "./accounts.js";
 
 const SORTIMENT = {
   laden: { titel: ["Laden", "Shop"], ware: [["apfel", 2], ["limo", 6], ["notiz", 1], ["werkzeug", 24], ["kanister", 14]] },
@@ -15,6 +16,11 @@ const WIRKUNG = {
   limo: { tempo: 1.3, sprung: 1.15, s: 60, text: ["Erfrischt: schneller und höher", "Refreshed: faster and higher"] }
 };
 const TASCHENGELD = 30;
+const VIERTEL = {
+  arm: ["Hinterhöfe: wenig zu holen, klapprige Schlösser", "The backyards: slim pickings, rickety locks"],
+  vorstadt: ["Vorstadt", "Suburbs"],
+  mitte: ["Downtown: hier liegen echte Coins, hinter besseren Schlössern", "Downtown: real coins here, behind better locks"]
+};
 
 const merk = {
   lies(k, sonst) { try { return JSON.parse(localStorage.getItem(k)) ?? sonst; } catch { return sonst; } },
@@ -25,7 +31,7 @@ export function erzeugeLaeden({ inv, L, meldung, ton, tanken, reparieren }) {
   const kaufbar = new Map();
   for (const { ware } of Object.values(SORTIMENT)) for (const [id, preis] of ware) kaufbar.set(id, Math.min(preis, kaufbar.get(id) ?? preis));
   const laufend = [];
-  let offen = null;
+  let offen = null, gegend = null;
 
   const fenster = document.createElement("div");
   fenster.id = "ladenFenster";
@@ -56,7 +62,7 @@ export function erzeugeLaeden({ inv, L, meldung, ton, tanken, reparieren }) {
   }
 
   function kaufe(id, preis) {
-    if (inv.anzahl("muenze") < preis) return meldung(L("Nicht genug Münzen", "Not enough coins"));
+    if (inv.anzahl("muenze") < preis) return meldung(L("Nicht genug Kronkorken", "Not enough bottle caps"));
     const geklappt = umsatz(b => bezahle(b, preis) && !b.gib({ id, n: 1 }));
     if (!geklappt) return meldung(L("Inventar voll", "Inventory full"));
     ton("truhe");
@@ -84,7 +90,9 @@ export function erzeugeLaeden({ inv, L, meldung, ton, tanken, reparieren }) {
     const kopf = document.createElement("h3");
     kopf.textContent = L(...titel);
     const stand = block("ladenGeld");
-    stand.textContent = `${geld} ${L("Münzen", "coins")}`;
+    stand.textContent = `${geld} ${L("Kronkorken", "bottle caps")}`;
+    const hinweis = document.createElement("p");
+    hinweis.textContent = L("Stadtladen. Bezahlt wird nur mit Kronkorken, deine Coins bleiben unangetastet.", "Street shop. Bottle caps only, your coins stay untouched.");
     const regal = ware.map(([id, preis]) => zeile(id, knopf(`${preis} ●`, () => kaufe(id, preis), geld < preis)));
     const meins = inv.slots.flatMap((g, i) => {
       if (!g || !kaufbar.has(g.id)) return [];
@@ -93,7 +101,7 @@ export function erzeugeLaeden({ inv, L, meldung, ton, tanken, reparieren }) {
     });
     const unter = document.createElement("h4");
     unter.textContent = L("Verkaufen", "Sell");
-    fenster.replaceChildren(block("ladenKarte", block("ladenKopf", kopf, stand, knopf("×", zu)), ...regal, ...(meins.length ? [unter, ...meins] : [])));
+    fenster.replaceChildren(block("ladenKarte", block("ladenMarkise"), block("ladenKopf", kopf, stand, knopf("×", zu)), hinweis, ...regal, ...(meins.length ? [unter, ...meins] : [])));
   }
 
   function zu() {
@@ -114,6 +122,25 @@ export function erzeugeLaeden({ inv, L, meldung, ton, tanken, reparieren }) {
   };
   let geholt = new Set(funde().haeuser);
 
+  function korken(nr, davor = "") {
+    const wieviel = 1 + (nr * 7) % 4;
+    if (inv.gib({ id: "muenze", n: wieviel })) return meldung(L("Inventar voll", "Inventory full"));
+    ton("konfetti");
+    meldung(davor + L(`+${wieviel} Kronkorken`, `+${wieviel} bottle caps`), davor ? 5000 : undefined);
+  }
+
+  async function echterFund(nr) {
+    if (!Konto.angemeldet()) return korken(nr, L("Echte Coins gibt es nur mit Konto. ", "Real coins need an account. "));
+    try {
+      const r = await Konto.anfrage("POST", "/fund", { ort: String(nr) });
+      Konto.standSetzen({ coins: r.coins });
+      ton("konfetti");
+      meldung(L(`+${r.gained} Coins aufs Konto (heute noch ${r.rest})`, `+${r.gained} coins to your account (${r.rest} left today)`), 4000);
+    } catch (e) {
+      korken(nr, e.message === "tag_voll" ? L("Für heute sind alle Coins gefunden. ", "No more coins for today. ") : L("Coins gerade nicht möglich. ", "No coins right now. "));
+    }
+  }
+
   return {
     zu,
     offen: () => !!offen,
@@ -127,18 +154,21 @@ export function erzeugeLaeden({ inv, L, meldung, ton, tanken, reparieren }) {
       if (merk.lies("junkwing-taschengeld", false)) return;
       if (inv.gib({ id: "muenze", n: TASCHENGELD })) return;
       merk.setz("junkwing-taschengeld", true);
-      meldung(L(`Willkommen in der Stadt! ${TASCHENGELD} Münzen liegen im Inventar. In manchen Häusern findest du mehr.`, `Welcome downtown! ${TASCHENGELD} coins are in your inventory. Some houses hide more.`), 7000);
+      meldung(L(`Willkommen in der Stadt! ${TASCHENGELD} Kronkorken liegen im Inventar, damit kaufst du in den Läden ein.`, `Welcome to the city! ${TASCHENGELD} bottle caps are in your inventory, the shops take them.`), 7000);
+    },
+    viertel(zone) {
+      if (!zone || zone === gegend) return;
+      if (gegend) meldung(L(...VIERTEL[zone]), 3500);
+      gegend = zone;
     },
     schonGeholt: nr => geholt.has(nr),
-    fund(nr) {
-      const wieviel = 1 + (nr * 7) % 4;
-      if (inv.gib({ id: "muenze", n: wieviel })) return meldung(L("Inventar voll", "Inventory full"));
+    fund(nr, zone) {
       const f = funde();
       f.haeuser.push(nr);
       geholt = new Set(f.haeuser);
       merk.setz("junkwing-fund", f);
-      ton("konfetti");
-      meldung(L(`+${wieviel} Münzen gefunden`, `Found ${wieviel} coins`));
+      if (zone === "mitte") echterFund(nr);
+      else korken(nr);
     },
     benutze(i) {
       const g = inv.slots[i];

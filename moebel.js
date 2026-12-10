@@ -2,6 +2,7 @@ const HOLZ = "#8a6440", HELLHOLZ = "#c49a6c", METALL = "#7d858e", SCHWARZ = "#22
 const BUNT = ["#d6463c", "#2f7fc1", "#3f9b5b", "#e0952e", "#8d5bb5", "#e8d34a"];
 const STOFF = ["#4f6d8f", "#a8524a", "#5f7d58", "#6d6478", "#c08a3e"];
 const GEBAECK = ["#d9a25a", "#b87732", "#e8c27e", "#8c4a2a"];
+const FUNDQUOTE = { arm: 0.1, vorstadt: 0.3, mitte: 0.75 };
 
 export function moebliere(haus) {
   let s = haus.saat % 2147483646 || 7;
@@ -139,6 +140,6 @@ export function moebliere(haus) {
   };
   art[haus.art]();
   for (const k of [-1, 1]) klotz(k * (rand - 0.07), 1.55, tief * 0.55, 0.1, 0.14, 0.5, "#fff2c4");
-  const muenze = !theke && zufall() < 0.3 ? welt((zufall() - 0.5) * 1.2, tief * (0.3 + zufall() * 0.4)) : null;
+  const muenze = !theke && zufall() < (FUNDQUOTE[haus.zone] ?? 0.3) ? welt((zufall() - 0.5) * 1.2, tief * (0.3 + zufall() * 0.4)) : null;
   return { teile, theke, muenze };
 }

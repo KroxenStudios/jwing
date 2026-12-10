@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { STADT, STRASSE, SCHRITT_X, SCHRITT_Z } from "./stadtplan.js";
 
-const WAGEN = 110, SICHT = 190, KOERPER = 12, SPUR = 1.65, ABBIEGEN = 4.4;
+const WAGEN = 250, SICHT = 190, WACH = 270, KOERPER = 12, SPUR = 1.65, ABBIEGEN = 4.4;
 const LACK = ["#d6463c", "#2f7fc1", "#e8e4dc", "#2b3038", "#e8b93a", "#3f9b5b", "#8f99a3", "#7a3f8f", "#e0752e"];
 const BAUARTEN = [
   { lang: 2.2, kabine: [0.98, 0.36, 1.05, 0.18], tempo: 6.5 },
@@ -149,10 +149,12 @@ export function erzeugeVerkehr({ gruppe, world, RAPIER, boden }) {
     takt(dt, blick, stoesser = []) {
       if (!(dt > 0)) return;
       const schritt = Math.min(dt, 0.1);
+      const wach = wagen.filter(w => Math.abs(w.x - blick.x) < WACH && Math.abs(w.z - blick.z) < WACH);
       wagen.forEach((w, n) => {
+        if (!wach.includes(w)) return verstecke(n);
         const art = BAUARTEN[w.art];
         const blockiert = stoesser.some(s => s.y < 2.5 && imWeg(w, s.x, s.z, 3.8));
-        const vordermann = w.geduld < 5 && wagen.some(o => o !== w && imWeg(w, o.x, o.z, 3.6));
+        const vordermann = w.geduld < 5 && wach.some(o => o !== w && imWeg(w, o.x, o.z, 3.6));
         if (stoesser.some(s => Math.hypot(s.vx || 0, s.vz || 0) > 3 && s.y < 2.5 && Math.hypot(s.x - w.x, s.z - w.z) < 1.7)) w.benommen = 3;
         w.benommen = Math.max(0, w.benommen - schritt);
         const wunsch = blockiert || vordermann || w.benommen ? 0 : w.bahn.ecke ? art.tempo * 0.6 : art.tempo;

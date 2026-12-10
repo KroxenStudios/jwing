@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { planeStadt, STADT } from "./stadtplan.js";
+import { planeStadt, zoneBei, STADT } from "./stadtplan.js";
 import { zufahrt, VORPLATZ } from "./stadtboden.js";
 import { erzeugePassanten } from "./passanten.js";
 import { erzeugeVerkehr } from "./verkehr.js";
@@ -10,6 +10,8 @@ import { spiegelBild } from "./spiegel.js";
 const NAMEN = { laden: ["Laden", "Shop"], kiosk: ["Kiosk", "Kiosk"], cafe: ["Café", "Café"], baecker: ["Bäckerei", "Bakery"], werkstatt: ["Werkstatt", "Garage"] };
 const L = (de, en) => (window.WG ? WG.L(de, en) : de);
 const FEST_AB = 55, FEST_WEG = 85, FEIN = 230;
+const SICHERUNG = { arm: "leicht", vorstadt: "normal", mitte: "hart" };
+const KARTENTON = { arm: "#8f8067", vorstadt: "#c3b29a", mitte: "#8fa6c4" };
 
 export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
   const plan = planeStadt();
@@ -105,7 +107,7 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
       gruppe.add(band);
     }
   }
-  const tor = schild(L("Stadt", "Downtown"), { skala: 7, bg: "rgba(20,60,160,0.92)" });
+  const tor = schild(L("Stadt", "City"), { skala: 7, bg: "rgba(20,60,160,0.92)" });
   tor.position.set(STADT.x0 - 6, 6, STADT.zufahrtZ);
   tor.material.depthTest = true;
   wurzel.add(tor);
@@ -119,6 +121,7 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
 
   const hier = new THREE.Vector3();
   const lokal = p => ({ x: p.x, y: p.y - boden, z: p.z });
+  const offeneStiegen = new Set();
   let drinnen = -1, zeit = 0, schwenk = 0;
   const wunschOrt = new THREE.Vector3(), ziel = new THREE.Vector3(), alteSicht = new THREE.Quaternion(), neueSicht = new THREE.Quaternion();
 
@@ -133,43 +136,74 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
     drinnen = nr;
   }
 
+  function betrete(haus, nr, etage, bei, { versetze, melde, schon }) {
+    const ziel = taschen.oeffne(haus, nr, etage, bei, schon);
+    versetze({ x: ziel.x, y: boden + ziel.y + 0.5, z: ziel.z }, ziel.blickt);
+    if (etage > 0) {
+      const oben = etage === haus.etagen - 1;
+      melde(oben ? L(`Ganz oben (Stock ${etage}). Hier liegt am meisten.`, `Top floor (${etage}). The good stuff is here.`) : L(`Stock ${etage} von ${haus.etagen - 1}`, `Floor ${etage} of ${haus.etagen - 1}`), 2800);
+    } else if (ziel.zimmer >= 12) melde(L("Moment … das war von aussen doch viel kleiner", "Wait … this looked much smaller from outside"), 4500);
+  }
+
+  function imStock(l) {
+    const was = taschen.stelle(l);
+    if (!was) return null;
+    const { haus, nr, etage } = taschen.wo();
+    const spitze = haus.etagen - 1;
+    const gehe = (text, nach, bei) => ({ text, tu: hilfe => betrete(haus, nr, nach, bei, hilfe) });
+    if (was === "hoch") return gehe(L("Treppe hoch (E)", "Go upstairs (E)"), etage + 1, "runter");
+    if (was === "lift") {
+      return etage < spitze
+        ? gehe(L("Aufzug ganz nach oben (E)", "Lift to the top (E)"), spitze, "lift")
+        : gehe(L("Aufzug nach unten (E)", "Lift down (E)"), 1, "lift");
+    }
+    if (was === "runter" && (etage > 1 || innen.geraeumig(nr))) return gehe(L("Treppe runter (E)", "Go downstairs (E)"), etage - 1, "hoch");
+    return {
+      text: was === "runter" ? L("Treppe runter (E)", "Go downstairs (E)") : L("Haus verlassen (E)", "Leave house (E)"),
+      tu({ versetze }) {
+        if (was === "runter") {
+          const s = innen.vorTreppe(nr);
+          versetze({ x: s.x, y: boden + 0.6, z: s.z }, haus.vorne > 0 ? Math.PI : 0);
+        } else versetze({ x: haus.x, y: boden + 0.5, z: haus.z + haus.vorne * (haus.t / 2 + 0.7) }, haus.vorne > 0 ? Math.PI : 0);
+        taschen.schliesse();
+      }
+    };
+  }
+
   return {
     boden,
     start: new THREE.Vector3(STADT.x0 - 18, boden, STADT.zufahrtZ + 1.7),
     karte: [
       [mitte.x, mitte.z, STADT.breite, STADT.tiefe, "#4b4f55"],
       ...(weg ? [[(weg.ab + weg.bis) / 2, weg.z, weg.bis - weg.ab, 8, "#4b4f55"]] : []),
-      ...plan.bloecke.map(b => [b.x, b.z, b.b, b.t, "#c3b29a"])
+      ...plan.bloecke.map(b => [b.x, b.z, b.b, b.t, KARTENTON[b.zone]])
     ],
     thekeBei: p => innen.thekeBei(lokal(p)),
     greifMuenze(p, schon) {
-      const hierDrin = taschen.greifMuenze(lokal(p));
-      return hierDrin >= 0 ? hierDrin : innen.greifMuenze(lokal(p), schon);
+      const oben = taschen.greifMuenze(lokal(p));
+      if (oben >= 0) return { id: oben, zone: taschen.wo().haus.zone };
+      const nr = innen.greifMuenze(lokal(p), schon);
+      return nr < 0 ? null : { id: nr, zone: plan.haeuser[nr].zone };
     },
+    zoneBei: p => zoneBei(p.x, p.z),
     aktionBei(p) {
       const l = lokal(p);
-      if (taschen.aktiv()) {
-        if (!taschen.amAusgang(l)) return null;
-        return {
-          text: L("Haus verlassen (E)", "Leave house (E)"),
-          tu({ versetze }) {
-            const h = taschen.haus();
-            versetze({ x: h.x, y: boden + 0.5, z: h.z + h.vorne * (h.t / 2 + 0.7) }, h.vorne > 0 ? Math.PI : 0);
-            taschen.schliesse();
-          }
-        };
+      if (taschen.aktiv()) return imStock(l);
+      const stiege = innen.treppeBei(l);
+      if (stiege) {
+        const { nr, haus } = stiege;
+        const frei = !(haus.art in NAMEN) || offeneStiegen.has(nr);
+        return frei
+          ? { text: L("Treppe hoch (E)", "Go upstairs (E)"), tu: hilfe => betrete(haus, nr, 1, "runter", hilfe) }
+          : { text: L("Privates Treppenhaus aufbrechen (E)", "Break into stairwell (E)"), tu: ({ knacke }) => knacke(`stiege${nr}`, () => offeneStiegen.add(nr), SICHERUNG[haus.zone]) };
       }
       const tuer = innen.tuerBei(l);
       if (!tuer) return null;
-      if (tuer.zu) return { text: L("Tür aufbrechen (E)", "Break door open (E)"), tu: ({ knacke }) => knacke(`stadt${tuer.nr}`, () => innen.aufschliessen(tuer.nr)) };
-      return {
-        text: L("Eintreten (E)", "Go inside (E)"),
-        tu({ versetze, melde, schon }) {
-          const ziel = taschen.oeffne(tuer.haus, tuer.nr, schon);
-          versetze({ x: ziel.x, y: boden + ziel.y + 0.5, z: ziel.z }, 0);
-          if (ziel.zimmer >= 12) melde(L("Moment … das war von aussen doch viel kleiner", "Wait … this looked much smaller from outside"), 4500);
-        }
-      };
+      if (tuer.zu) {
+        const hart = tuer.haus.zone === "mitte";
+        return { text: hart ? L("Sicherheitsschloss knacken (E)", "Pick security lock (E)") : L("Tür aufbrechen (E)", "Break door open (E)"), tu: ({ knacke }) => knacke(`stadt${tuer.nr}`, () => innen.aufschliessen(tuer.nr), SICHERUNG[tuer.haus.zone]) };
+      }
+      return { text: L("Eintreten (E)", "Go inside (E)"), tu: hilfe => betrete(tuer.haus, tuer.nr, 0, "tuer", hilfe) };
     },
     istDrin: p => p.x > STADT.x0 && p.x < STADT.x0 + STADT.breite && p.z > STADT.z0 && p.z < STADT.z0 + STADT.tiefe,
     rahme(kamera, wer, dt) {
