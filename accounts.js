@@ -326,7 +326,7 @@ let code = null;
 
 function zeige() {
   inhalt.replaceChildren();
-  if (!seite && !window.JUNKWING_DESKTOP) inhalt.append(el("button", { type: "button", class: "kontoZu", textContent: "✕", ariaLabel: L("Schließen", "Close"), onclick: () => dialog.close() }));
+  if (!seite && !(pflicht && !angemeldet())) inhalt.append(el("button", { type: "button", class: "kontoZu", textContent: "✕", ariaLabel: L("Schließen", "Close"), onclick: () => dialog.close() }));
   const warnung = angemeldet() ? warnungLesen() : null;
   if (warnung) {
     inhalt.append(el("div", { class: "kontoMeldung fehler kontoWarnung", role: "alert" },
@@ -623,6 +623,7 @@ function zeigeKonto() {
 
   inhalt.append(
     el("h2", { textContent: `${store.get(USER_KEY) || ""}` }),
+    seite ? "" : chatZugang(),
     el("p", { class: "kontoInfo", textContent: L("Name, Farbe, Einstellungen und das zuletzt gebaute Fahrzeug werden automatisch synchronisiert.", "Name, colour, settings and your latest build sync automatically.") }),
     meldung(),
     seite ? "" : el("a", { class: "kontoSeite", href: "konto.html", textContent: L("Konto verwalten: Profil, Freunde, Fahrzeuge →", "Manage account: profile, friends, vehicles →") }),
@@ -636,6 +637,14 @@ function zeigeKonto() {
       el("button", { type: "button", class: "link", textContent: L("Konto löschen", "Delete account"), onclick: kontoLoeschen }),
       el("button", { type: "button", textContent: L("Abmelden", "Sign out"), onclick: () => abmelden() }))
   );
+}
+
+function chatZugang() {
+  const offen = Number(document.getElementById("chatBtn")?.dataset.ungelesen) || 0;
+  return el("button", { type: "button", class: "kontoChat primaer", textContent: L("Chat mit Freunden", "Chat with friends") + (offen ? ` (${offen} ${L("neu", "new")})` : ""), onclick: () => {
+    dialog.close();
+    window.dispatchEvent(new Event("krox-chat"));
+  } });
 }
 
 function streakBox() {
@@ -663,7 +672,6 @@ function baueOberflaeche() {
 
   inhalt = el("div", { class: "kontoInhalt" });
   dialog = el("dialog", { id: "kontoDialog" }, inhalt);
-  dialog.addEventListener("click", e => { if (e.target === dialog && !pflicht) dialog.close(); });
   // desktop-app: ohne konto geht es nicht weiter, esc und schliessen werden abgefangen
   dialog.addEventListener("cancel", e => { if (pflicht && !angemeldet()) e.preventDefault(); });
   dialog.addEventListener("close", () => { if (pflicht && !angemeldet()) pflichtPruefen(); });
