@@ -10,7 +10,7 @@ export const SLOTS = 9;
 export const GEGENSTAENDE = {
   hausschluessel: { de: d => `Hausschlüssel P${(d?.lot ?? 0) + 1}`, en: d => `House key P${(d?.lot ?? 0) + 1}`, kurz: "Haus", kurzEn: "House", stack: 1, farbe: "#e5b84a", schluessel: true },
   autoschluessel: { de: () => "Autoschlüssel", en: () => "Car key", kurz: "Auto", kurzEn: "Car", stack: 1, farbe: "#4a90e2", schluessel: true },
-  muenze: { de: () => "Münze", en: () => "Coin", kurz: "Münze", kurzEn: "Coin", stack: 99, farbe: "#f2d230" },
+  muenze: { de: () => "Kronkorken", en: () => "Bottle cap", kurz: "Korken", kurzEn: "Cap", stack: 99, farbe: "#d2603a" },
   kanister: { de: () => "Kanister", en: () => "Jerrycan", kurz: "Kanister", kurzEn: "Can", stack: 3, farbe: "#e5484d", nutzbar: true },
   apfel: { de: () => "Apfel", en: () => "Apple", kurz: "Apfel", kurzEn: "Apple", stack: 10, farbe: "#c8423a", nutzbar: true },
   brot: { de: () => "Brot", en: () => "Bread", kurz: "Brot", kurzEn: "Bread", stack: 10, farbe: "#d09a52", nutzbar: true },

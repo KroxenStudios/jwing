@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { moebliere } from "./moebel.js";
-import { istGeraeumig } from "./tasche.js";
+import { istGeraeumig, schaebig } from "./tasche.js";
 
 const REIN = 15, RAUS = 24, RIEGEL = 20;
 const PRIVAT = new Set(["wohnung", "buero"]);
@@ -10,6 +10,8 @@ export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, f
   const stoff = new THREE.MeshStandardMaterial({ roughness: 0.85, emissive: "#ffcf8a", emissiveIntensity: 0 });
   const gold = new THREE.MeshStandardMaterial({ color: "#f2d230", metalness: 0.7, roughness: 0.3, emissive: "#6b5500" });
   const taler = new THREE.CylinderGeometry(0.14, 0.14, 0.04, 16);
+  const korken = new THREE.MeshStandardMaterial({ color: "#d2603a", metalness: 0.5, roughness: 0.45, emissive: "#4a1a08" });
+  const zacken = new THREE.CylinderGeometry(0.11, 0.13, 0.06, 9);
   const schwarz = new THREE.MeshBasicMaterial({ color: "#07090c" });
   const lage = new THREE.Matrix4(), ort = new THREE.Vector3(), mass = new THREE.Vector3(), gerade = new THREE.Quaternion(), ton = new THREE.Color();
 
@@ -21,6 +23,8 @@ export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, f
   const geraeumig = nr => PRIVAT.has(haeuser[nr].art) && istGeraeumig(haeuser[nr]);
   const verbaut = nr => abgeschlossen(nr) || geraeumig(nr);
   const schwelle = h => h.z + h.vorne * (h.t / 2 - 0.1);
+  const treppe = h => ({ x: h.x - (h.b / 2 - 0.72), z: h.z + h.vorne * (h.t / 2 - 0.85) });
+  const hatTreppe = nr => haeuser[nr].etagen > 1 && !geraeumig(nr);
 
   function leg(netz, nr, an, x, y, z, b, h, t) {
     netz.setMatrixAt(nr, lage.compose(ort.set(x, y, z), gerade, an ? mass.set(b, h, t) : mass.setScalar(0)));
@@ -44,7 +48,11 @@ export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, f
 
   function einziehen(nr) {
     const h = haeuser[nr];
-    const { teile, theke, muenze } = moebliere(h);
+    const { teile: roh, theke, muenze } = moebliere(h);
+    const stufen = hatTreppe(nr) ? treppe(h) : null;
+    const teile = stufen ? roh.filter(q => Math.abs(q.x - stufen.x) > 0.55 + q.b / 2 || Math.abs(q.z - stufen.z) > 0.6 + q.t / 2) : roh;
+    if (stufen) for (let n = 0; n < 6; n++) teile.push({ x: stufen.x, y: 0.2 + n * 0.19, z: stufen.z + h.vorne * (0.5 - n * 0.2), b: 0.85, h: 0.12, t: 0.24, farbe: "#c9a06a" });
+    if (h.zone === "arm") for (const q of teile) q.farbe = schaebig(q.farbe);
     const netz = new THREE.InstancedMesh(wuerfel, stoff, teile.length);
     const klumpen = [];
     teile.forEach((k, i) => {
@@ -65,7 +73,7 @@ export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, f
       gruppe.add(wirt);
     }
     if (muenze) {
-      stueck = new THREE.Mesh(taler, gold);
+      stueck = h.zone === "mitte" ? new THREE.Mesh(taler, gold) : new THREE.Mesh(zacken, korken);
       stueck.position.set(muenze.x, 0.42, muenze.z);
       stueck.rotation.x = Math.PI / 2;
       gruppe.add(stueck);
@@ -120,6 +128,20 @@ export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, f
       const nr = haeuser.findIndex((h, i) => Math.abs(p.x - h.x) < h.tuer.b / 2 + 0.35 && Math.abs(p.z - (h.z + h.vorne * (h.t / 2 + 0.4))) < 0.65 && verbaut(i));
       return nr < 0 ? null : { nr, haus: haeuser[nr], zu: abgeschlossen(nr) };
     },
+    treppeBei(p) {
+      if (p.y > 1.6) return null;
+      for (const nr of bewohnt.keys()) {
+        if (!hatTreppe(nr)) continue;
+        const s = treppe(haeuser[nr]);
+        if (Math.hypot(p.x - s.x, p.z - s.z) < 0.9) return { nr, haus: haeuser[nr] };
+      }
+      return null;
+    },
+    vorTreppe(nr) {
+      const h = haeuser[nr], s = treppe(h);
+      return { x: s.x + 0.9, z: s.z };
+    },
+    geraeumig,
     aufschliessen(nr) {
       geknackt.add(nr);
       if (!verbaut(nr) && riegel.has(nr)) entriegle(nr);

@@ -1,10 +1,10 @@
 const L = (de, en) => (window.WG ? WG.L(de, en) : de);
 
-const STIFTE = 3;
-const FEHLER_MAX = 3;
-const BREITE = [0.66, 0.5, 0.38];
-const TEMPO = [2.1, 2.8, 3.5];
-const KLEMMT_MS = 20000;
+const STUFEN = {
+  leicht: { breite: [0.82, 0.66], tempo: [1.8, 2.3], fehler: 4, klemmt: 10000, name: ["Klappriges Schloss", "Rickety lock"] },
+  normal: { breite: [0.66, 0.5, 0.38], tempo: [2.1, 2.8, 3.5], fehler: 3, klemmt: 20000, name: ["Schloss knacken", "Pick the lock"] },
+  hart: { breite: [0.55, 0.46, 0.38, 0.32, 0.27], tempo: [2.7, 3.2, 3.7, 4.2, 4.7], fehler: 2, klemmt: 60000, name: ["Sicherheitsschloss", "Security lock"] }
+};
 const SPIELRAUM = 0.07;
 const GROESSE = 300;
 
@@ -42,8 +42,8 @@ export function erzeugeAufbrechen({ klang = () => {}, beiStart = () => {}, beiEn
     const abstand = 1.3 + Math.random() * 2.2;
     lauf.mitte = wickle(lauf.nadel + abstand * (Math.random() < 0.5 ? 1 : -1));
     lauf.richtung *= -1;
-    lauf.breite = BREITE[lauf.stift];
-    lauf.tempo = TEMPO[lauf.stift];
+    lauf.breite = lauf.art.breite[lauf.stift];
+    lauf.tempo = lauf.art.tempo[lauf.stift];
   }
 
   function zeichne() {
@@ -76,16 +76,17 @@ export function erzeugeAufbrechen({ klang = () => {}, beiStart = () => {}, beiEn
     g.beginPath();
     g.arc(m, m, 7, 0, ganzKreis);
     g.fill();
-    for (let i = 0; i < STIFTE; i++) {
+    const stifte = lauf.art.breite.length;
+    for (let i = 0; i < stifte; i++) {
       g.fillStyle = i < lauf.stift ? "#3fd47c" : "#444b57";
       g.beginPath();
-      g.arc(m + (i - 1) * 26, m, 8, 0, ganzKreis);
+      g.arc(m + (i - (stifte - 1) / 2) * 26, m, 8, 0, ganzKreis);
       g.fill();
     }
-    for (let i = 0; i < FEHLER_MAX; i++) {
+    for (let i = 0; i < lauf.art.fehler; i++) {
       g.strokeStyle = i < lauf.fehler ? "#ff6a6a" : "#444b57";
       g.lineWidth = 3;
-      const x = m + (i - 1) * 26, y = m + 30;
+      const x = m + (i - (lauf.art.fehler - 1) / 2) * 26, y = m + 30;
       g.beginPath();
       g.moveTo(x - 6, y - 6); g.lineTo(x + 6, y + 6);
       g.moveTo(x + 6, y - 6); g.lineTo(x - 6, y + 6);
@@ -123,7 +124,7 @@ export function erzeugeAufbrechen({ klang = () => {}, beiStart = () => {}, beiEn
     if (treffer) {
       lauf.stift++;
       klang("setzen");
-      if (lauf.stift >= STIFTE) {
+      if (lauf.stift >= lauf.art.breite.length) {
         lauf.ende = true;
         zeichne();
         schreibe(L("Schloss geknackt", "Lock picked"));
@@ -137,11 +138,11 @@ export function erzeugeAufbrechen({ klang = () => {}, beiStart = () => {}, beiEn
       lauf.fehler++;
       lauf.blitz = 0.25;
       klang("gesperrt");
-      if (lauf.fehler >= FEHLER_MAX) {
+      if (lauf.fehler >= lauf.art.fehler) {
         lauf.ende = true;
         zeichne();
-        klemmt.set(lauf.id, Date.now() + KLEMMT_MS);
-        schreibe(L("Das Schloss klemmt", "The lock jams"), true);
+        klemmt.set(lauf.id, Date.now() + lauf.art.klemmt);
+        schreibe(lauf.art === STUFEN.hart ? L("Alarm! Das Schloss sperrt eine Minute", "Alarm! Locked for a minute") : L("Das Schloss klemmt", "The lock jams"), true);
         setTimeout(() => schliesse(false), 900);
         return;
       }
@@ -158,7 +159,7 @@ export function erzeugeAufbrechen({ klang = () => {}, beiStart = () => {}, beiEn
     if (k === " " || k === "e" || k === "enter") { ev.preventDefault(); tippen(); }
   }
 
-  function baue() {
+  function baue(art) {
     if (!stil) {
       stil = document.createElement("style");
       stil.textContent = css;
@@ -169,7 +170,7 @@ export function erzeugeAufbrechen({ klang = () => {}, beiStart = () => {}, beiEn
     const kasten = document.createElement("div");
     kasten.className = "kasten";
     const titel = document.createElement("h2");
-    titel.textContent = L("Schloss knacken", "Pick the lock");
+    titel.textContent = L(...art.name);
     leinwand = document.createElement("canvas");
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     leinwand.width = leinwand.height = Math.round(GROESSE * dpr);
@@ -200,14 +201,15 @@ export function erzeugeAufbrechen({ klang = () => {}, beiStart = () => {}, beiEn
   return {
     aktiv: () => offen,
     rest: id => Math.max(0, Math.ceil(((klemmt.get(id) || 0) - Date.now()) / 1000)),
-    start(id, danach) {
+    start(id, danach, stufe = "normal") {
       if (offen) return false;
       if (this.rest(id) > 0) return false;
       offen = true;
       nachricht = danach;
       beiStart();
-      baue();
-      lauf = { id, stift: 0, fehler: 0, nadel: Math.random() * ganzKreis, richtung: 1, mitte: 0, breite: BREITE[0], tempo: TEMPO[0], blitz: 0, ende: false };
+      const art = STUFEN[stufe] || STUFEN.normal;
+      baue(art);
+      lauf = { id, art, stift: 0, fehler: 0, nadel: Math.random() * ganzKreis, richtung: 1, mitte: 0, breite: art.breite[0], tempo: art.tempo[0], blitz: 0, ende: false };
       neuesZiel();
       lauf.richtung = Math.random() < 0.5 ? 1 : -1;
       schreibe(L("Wenn die Nadel im grünen Bereich ist: knacken.", "When the needle is in the green: pick."));
