@@ -2416,11 +2416,11 @@ canvas.addEventListener("pointermove", e => {
       egoBlick.pitch = THREE.MathUtils.clamp(egoBlick.pitch - dy * 0.004, -1.35, 1.35);
     } else if (lenkt()) {
       fahrKamera.yawOffset -= dx * 0.006;
-      fahrKamera.pitch = THREE.MathUtils.clamp(fahrKamera.pitch + dy * 0.004, -0.1, 1.2);
+      fahrKamera.pitch = THREE.MathUtils.clamp(fahrKamera.pitch + dy * 0.004, -1.3, 1.2);
       fahrKamera.zuletztGezogen = performance.now();
     } else {
       fuss.yaw -= dx * 0.006;
-      fuss.pitch = THREE.MathUtils.clamp(fuss.pitch + dy * 0.004, -0.2, 1.3);
+      fuss.pitch = THREE.MathUtils.clamp(fuss.pitch + dy * 0.004, -1.3, 1.3);
     }
   }
 });
@@ -3125,15 +3125,20 @@ function kameraFuss() {
   const ziel = meineFigur.getWorldPosition(new THREE.Vector3());
   ziel.y += 0.7;
   fahrKamera.blick.copy(ziel);
-  const d = fuss.dist, p = fuss.pitch;
+  const d = fuss.dist, p = Math.max(fuss.pitch, FLACHSTE);
   camera.position.set(
     ziel.x + Math.sin(fuss.yaw) * Math.cos(p) * d,
     Math.max(0.3, ziel.y + Math.sin(p) * d),
     ziel.z + Math.cos(fuss.yaw) * Math.cos(p) * d
   );
   camera.position.y = Math.max(camera.position.y, bodenHoehe(camera.position.x, camera.position.z) + 0.5);
-  camera.lookAt(ziel);
+  camera.lookAt(ziel.x, ziel.y + aufblick(fuss.pitch, d), ziel.z);
   fahrKamera.pos.copy(camera.position);
+}
+
+const FLACHSTE = -0.1;
+function aufblick(neigung, weit) {
+  return neigung < FLACHSTE ? Math.tan(FLACHSTE - neigung) * weit : 0;
 }
 
 let aktiveKamera = null;
@@ -5890,7 +5895,7 @@ function kameraFahr(dt) {
   fahrKamera.schirm = (fahrKamera.schirm || 0) + (schirm - (fahrKamera.schirm || 0)) * Math.min(1, dt * 3);
   const dist = (ansicht === 1 ? 4.2 : fahrKamera.dist) + fahrKamera.schirm * 5;
   const yaw = fahrKamera.yaw + fahrKamera.yawOffset;
-  const p = fahrKamera.pitch + fahrKamera.schirm * 0.6;
+  const p = Math.max(fahrKamera.pitch, FLACHSTE) + fahrKamera.schirm * 0.6;
   const blick = new THREE.Vector3(pos.x, pos.y + 0.9, pos.z);
   if (anderer) {
     anderer.obj.updateWorldMatrix(true, false);
@@ -5913,7 +5918,7 @@ function kameraFahr(dt) {
   fahrKamera.pos.lerp(soll, Math.min(1, dt * 8));
   camera.position.copy(fahrKamera.pos);
   camera.position.y = Math.max(camera.position.y, bodenHoehe(camera.position.x, camera.position.z) + 0.5);
-  camera.lookAt(fahrKamera.blick);
+  camera.lookAt(fahrKamera.blick.x, fahrKamera.blick.y + aufblick(fahrKamera.pitch, dist), fahrKamera.blick.z);
 }
 
 addEventListener("resize", () => {

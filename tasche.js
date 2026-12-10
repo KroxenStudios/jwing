@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { moebliere } from "./moebel.js";
 
 export const LIFT_AB = 5;
-const HOCH = 460, ZELLE_B = 7.4, ZELLE_T = 8.2, WAND = 2.3, LUECKE = 1.7;
+const HOCH = 900, ZELLE_B = 7.4, ZELLE_T = 8.2, WAND = 2.3, LUECKE = 1.7;
 const ZUSCHNITT = [[2, 2], [2, 3], [3, 2], [3, 3], [2, 4], [3, 4], [4, 4], [5, 6]];
 const TAPETE = { vorstadt: ["#c9bda6", "#a9b9b0", "#c4a39a", "#a8aec2", "#d3c9a0"], arm: ["#8a7d68", "#76766a", "#85706a"], mitte: ["#dad6ce", "#2f3a4a", "#4a3b3b", "#c9ced6"] };
 const ENG = { arm: [[1, 1], [2, 1], [1, 2]], vorstadt: [[2, 1], [2, 2], [1, 2]], mitte: [[2, 2], [3, 2], [2, 3], [3, 3]] };
