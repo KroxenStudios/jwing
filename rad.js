@@ -10,15 +10,16 @@ const fehlerTexte = {
   nicht_angemeldet: ["Zum Drehen musst du angemeldet sein.", "Sign in to spin."]
 };
 
-function feldFarbe(f) {
+const TOENE = ["#2f4660", "#38607a", "#2f7a6e", "#6a5aa8", "#b04a78"];
+function feldFarbe(f, leiter) {
   if (f.art === "paket") return "#e0b030";
-  const stufe = { 25: 0, 50: 1, 100: 2, 200: 3, 500: 4 }[f.wert] ?? 0;
-  return ["#2f4660", "#38607a", "#2f7a6e", "#6a5aa8", "#b04a78"][stufe];
+  return TOENE[Math.max(0, leiter.indexOf(f.wert))] ?? TOENE[TOENE.length - 1];
 }
 
 function zeichneRad(canvas, felder) {
   const c = canvas.getContext("2d");
   const m = GROESSE / 2, r = m - 10, w = (Math.PI * 2) / felder.length;
+  const leiter = [...new Set(felder.filter(f => f.art === "coins").map(f => f.wert))].sort((a, b) => a - b);
   c.clearRect(0, 0, GROESSE, GROESSE);
   felder.forEach((f, i) => {
     const a0 = -Math.PI / 2 + i * w;
@@ -26,7 +27,7 @@ function zeichneRad(canvas, felder) {
     c.moveTo(m, m);
     c.arc(m, m, r, a0, a0 + w);
     c.closePath();
-    c.fillStyle = feldFarbe(f);
+    c.fillStyle = feldFarbe(f, leiter);
     c.fill();
     c.strokeStyle = "#0b1018";
     c.lineWidth = 3;
@@ -68,8 +69,8 @@ export function startRad({ konto }) {
   if (!hud) return;
 
   let stand = null, dreht = false, uhr = null, prueft = false;
-  let felder = [];
-  let winkel = 0;
+  let felder = [], gemalt = "";
+  let winkel = 0, startOffen = true;
 
   const knopf = el("button", { type: "button", id: "radBtn", title: L("Tägliches Glücksrad", "Daily wheel of fortune"), onclick: () => oeffnen() });
   hud.insertBefore(knopf, document.getElementById("chatBtn") || document.getElementById("raumBtn") || document.getElementById("kontoBtn") || null);
@@ -81,10 +82,14 @@ export function startRad({ konto }) {
   const ergebnis = el("p", { class: "radErgebnis", ariaLive: "polite" });
   const drehKnopf = el("button", { type: "button", class: "primaer", onclick: () => drehen() });
   const zu = el("button", { type: "button", class: "kontoZu", textContent: "✕", ariaLabel: L("Schließen", "Close"), onclick: () => { if (!dreht) dialog.close(); } });
+  const serieText = el("p", { class: "radSerie" });
+  const treppe = el("ol", { class: "radTreppe" });
+  const serie = el("div", { class: "radSerieBox", hidden: true }, serieText, treppe);
   const dialog = el("dialog", { id: "radDialog" }, el("div", { class: "kontoInhalt" },
     zu,
     el("h2", { textContent: L("Glücksrad", "Wheel of fortune") }),
     el("p", { class: "kontoInfo", textContent: L("Einmal pro Tag drehen: Coins gewinnen, mit etwas Glück ein ganzes Paket.", "Spin once a day: win coins, or with some luck a whole pack.") }),
+    serie,
     el("div", { class: "radBuehne" }, scheibe, zeiger),
     ergebnis,
     drehKnopf));
@@ -94,6 +99,21 @@ export function startRad({ konto }) {
   document.body.append(dialog);
 
   const winkelSetzen = w => { winkel = w; scheibe.style.transform = `rotate(${w}deg)`; };
+
+  function maleSerie(tage, stufen) {
+    serie.hidden = !stufen?.length;
+    if (serie.hidden) return;
+    const jetzt = stufen.reduce((n, s, i) => tage >= s.ab ? i : n, 0);
+    const naechste = stufen[jetzt + 1];
+    const fehlt = naechste ? naechste.ab - tage : 0;
+    serieText.textContent = L(`Streak: ${tage} ${tage === 1 ? "Tag" : "Tage"}. `, `Streak: ${tage} ${tage === 1 ? "day" : "days"}. `) + (naechste
+      ? L(`Noch ${fehlt} ${fehlt === 1 ? "Tag" : "Tage"}, dann gibt es bis zu ${naechste.bis} Coins.`, `${fehlt} more ${fehlt === 1 ? "day" : "days"} and you can win up to ${naechste.bis} coins.`)
+      : L("Höchste Stufe, mehr geht nicht.", "Top tier reached."));
+    treppe.replaceChildren(...stufen.map((s, i) => el("li", { class: i === jetzt ? "hier" : i < jetzt ? "durch" : "" },
+      el("small", { textContent: L(`ab Tag ${s.ab}`, `day ${s.ab}+`) }),
+      el("b", { textContent: String(s.bis) }))));
+    treppe.title = L("Höchster Coin-Gewinn je Stufe. Ein verpasster Tag setzt die Streak zurück.", "Top coin prize per tier. Missing a day resets your streak.");
+  }
 
   function anzeigen() {
     knopf.hidden = !konto.angemeldet();
@@ -119,17 +139,37 @@ export function startRad({ konto }) {
     try {
       const d = await konto.anfrage("GET", "/rad");
       stand = { available: d.available, bis: Date.now() + d.nextIn, last: d.last };
-      if (!felder.length) {
+      const abdruck = JSON.stringify(d.fields);
+      if (abdruck !== gemalt && !dreht) {
+        gemalt = abdruck;
         felder = d.fields;
         zeichneRad(canvas, felder);
       }
+      maleSerie(d.streak, d.stufen);
     } catch {}
     prueft = false;
     anzeigen();
   }
 
+  const imWeg = () => document.getElementById("splash") || document.getElementById("anmeldeFrage") || document.querySelector("dialog[open]:not(#chatDialog), #hilfeSeite:not([hidden])");
+
+  async function beimStart() {
+    if (!startOffen || !konto.angemeldet()) return;
+    await laden();
+    if (!stand) return;
+    if (!stand.available) { startOffen = false; return; }
+    const warte = setInterval(() => {
+      if (!startOffen || !stand?.available) return clearInterval(warte);
+      if (imWeg()) return;
+      clearInterval(warte);
+      oeffnen();
+    }, 700);
+  }
+
   async function oeffnen() {
     if (!konto.angemeldet()) { konto.oeffneKonto(); return; }
+    startOffen = false;
+    if (dialog.open) return;
     ergebnis.textContent = "";
     delete ergebnis.dataset.gewonnen;
     dialog.showModal();
@@ -195,6 +235,6 @@ export function startRad({ konto }) {
   }
 
   window.addEventListener("krox-stand", () => { if (!stand && konto.angemeldet()) laden(); else anzeigen(); });
-  setTimeout(laden, 2500);
+  setTimeout(beimStart, 2500);
   setInterval(() => { if (!dreht && konto.angemeldet() && (!stand || (!stand.available && Date.now() >= stand.bis))) laden(); }, 60000);
 }
