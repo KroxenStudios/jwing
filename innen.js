@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { moebliere } from "./moebel.js";
-import { istGeraeumig, schaebig } from "./tasche.js";
+import { istGeraeumig, schaebig, LIFT_AB } from "./tasche.js";
 
 const REIN = 15, RAUS = 24, RIEGEL = 20;
 const PRIVAT = new Set(["wohnung", "buero"]);
@@ -31,6 +31,22 @@ export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, f
     netz.instanceMatrix.needsUpdate = true;
   }
   const bewohnt = new Map();
+  const matte = s => ({ x: s.x + 0.15, y: 0.135, z: s.z, b: 1.05, h: 0.03, t: 1.05, farbe: "#ffcc33" });
+  function treppenlauf(h, s) {
+    const lauf = [matte(s)];
+    for (let n = 0; n < 8; n++) lauf.push({ x: s.x - 0.12, y: 0.12 + (n + 1) * 0.1, z: s.z + h.vorne * (0.52 - n * 0.15), b: 0.8, h: (n + 1) * 0.2, t: 0.15, farbe: n % 2 ? "#e8b45c" : "#c98f3e" });
+    for (const d of [0.62, -0.62]) lauf.push({ x: s.x + 0.32, y: 1, z: s.z + d, b: 0.07, h: 1.8, t: 0.07, farbe: "#ffcc33" });
+    return lauf;
+  }
+  function liftTuer(h, s) {
+    const wand = h.x - h.b / 2 + 0.26;
+    return [
+      matte(s),
+      { x: wand, y: 0.99, z: s.z, b: 0.1, h: 1.75, t: 1.15, farbe: "#3b424b" },
+      ...[-0.25, 0.25].map(d => ({ x: wand + 0.07, y: 0.93, z: s.z + d, b: 0.05, h: 1.58, t: 0.47, farbe: "#cfd8e2" })),
+      { x: wand + 0.08, y: 1.9, z: s.z, b: 0.05, h: 0.14, t: 0.46, farbe: "#ff8a1f" }
+    ];
+  }
   function haengen(nr) {
     const h = haeuser[nr], zu = abgeschlossen(nr);
     leg(blatt, nr, zu, h.x, h.tuer.h / 2, schwelle(h), h.tuer.b, h.tuer.h, 0.09);
@@ -51,7 +67,7 @@ export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, f
     const { teile: roh, theke, muenze } = moebliere(h);
     const stufen = hatTreppe(nr) ? treppe(h) : null;
     const teile = stufen ? roh.filter(q => Math.abs(q.x - stufen.x) > 0.55 + q.b / 2 || Math.abs(q.z - stufen.z) > 0.6 + q.t / 2) : roh;
-    if (stufen) for (let n = 0; n < 6; n++) teile.push({ x: stufen.x, y: 0.2 + n * 0.19, z: stufen.z + h.vorne * (0.5 - n * 0.2), b: 0.85, h: 0.12, t: 0.24, farbe: "#c9a06a" });
+    if (stufen) teile.push(...(h.etagen >= LIFT_AB ? liftTuer(h, stufen) : treppenlauf(h, stufen)));
     if (h.zone === "arm") for (const q of teile) q.farbe = schaebig(q.farbe);
     const netz = new THREE.InstancedMesh(wuerfel, stoff, teile.length);
     const klumpen = [];
