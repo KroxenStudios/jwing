@@ -24,6 +24,7 @@ import { startRaeume, raumName, raumTitel } from "./raeume.js";
 import { startMessenger } from "./messenger.js";
 import { startRad } from "./rad.js";
 import { startShop } from "./shop.js";
+import { haltFrisch } from "./frisch.js";
 import { sitzRechte, filtereEingabe, fremdeEingabe, mischeEingaben } from "./eingabe.js";
 import { messeSensoren, animiereSensoren, erzeugeSensorHud } from "./sensorik.js";
 import { richtMotoren, richtTasten } from "./zielen.js";
@@ -5886,6 +5887,7 @@ startRad({ konto: Konto });
 }
 startModelle();
 startShop();
+haltFrisch(meldung);
 window.addEventListener("krox-stand", () => baueFarben());
 startKarten({
   waehle: (dok, id, name) => { if (waehleEigene(dok, id, name)) { setzeSpielModus("fight"); return true; } return false; },
