@@ -4,12 +4,12 @@ import { ERDE } from "./planetenliste.js";
 import { lage, reise, welt, hoehe, basisHoehe, globalOrt } from "./weltraum.js";
 import { formPunkte } from "./asteroiden.js";
 
-import { TAG_SEK } from "./uhrzeit.js";
+import { TAG_SEK, sonnenUmlauf } from "./uhrzeit.js";
 export { TAG_SEK };
 const KIPPE = 0.6;
 
 export function sonnenStand(ms) {
-  const a = (((ms / 1000) % TAG_SEK) / TAG_SEK) * Math.PI * 2;
+  const a = sonnenUmlauf(ms) * Math.PI * 2;
   return [Math.cos(a), Math.sin(a) * Math.cos(KIPPE), Math.sin(a) * Math.sin(KIPPE)];
 }
 
