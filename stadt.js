@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { planeStadt, STADT } from "./stadtplan.js";
 import { erzeugePassanten } from "./passanten.js";
+import { erzeugeInnen } from "./innen.js";
+import { spiegelBild } from "./spiegel.js";
 
 const NAMEN = { laden: ["Laden", "Shop"], cafe: ["Café", "Café"], baecker: ["Bäckerei", "Bakery"], werkstatt: ["Werkstatt", "Garage"], parken: ["Parkhaus", "Parking"] };
 const L = (de, en) => (window.WG ? WG.L(de, en) : de);
@@ -30,10 +32,28 @@ export function baueStadt({ gruppe, world, RAPIER, schild }) {
 
   const mauer = new THREE.MeshStandardMaterial({ roughness: 0.88 });
   schar(plan.kisten, mauer, k => k.farbe);
-  const dunkel = new THREE.MeshStandardMaterial({ color: "#2d3d4e", roughness: 0.25, metalness: 0.4 });
-  const hell = new THREE.MeshStandardMaterial({ color: "#3a4756", roughness: 0.3, emissive: "#ffd27a", emissiveIntensity: 0 });
-  schar(plan.fenster.filter(f => !f.an), dunkel, null, false);
-  schar(plan.fenster.filter(f => f.an), hell, null, false);
+  const bild = spiegelBild();
+  const dunkel = new THREE.MeshStandardMaterial({ color: "#9fb4c8", roughness: 0.06, metalness: 1, envMap: bild });
+  const hell = dunkel.clone();
+  hell.emissive.set("#ffd27a");
+  hell.emissiveIntensity = 0;
+
+  const obenTeile = plan.daecher.flatMap((d, haus) => d.teile.map(k => ({ ...k, haus })));
+  const huete = plan.daecher.map(d => ({ ...d, stuecke: [], weg: false }));
+  function merke(netz, liste) {
+    liste.forEach((k, i) => {
+      if (k.haus === undefined) return;
+      const echt = new THREE.Matrix4();
+      netz.getMatrixAt(i, echt);
+      huete[k.haus].stuecke.push({ netz, i, echt });
+    });
+  }
+  merke(schar(obenTeile, mauer, k => k.farbe), obenTeile);
+  for (const an of [false, true]) {
+    const liste = plan.fenster.filter(f => f.an === an);
+    merke(schar(liste, an ? hell : dunkel, null, false), liste);
+  }
+  const nix = new THREE.Matrix4().makeScale(0, 0, 0);
 
   const kugel = new THREE.IcosahedronGeometry(1, 1);
   const laub = new THREE.InstancedMesh(kugel, new THREE.MeshStandardMaterial({ roughness: 1, flatShading: true }), plan.runden.length);
@@ -43,18 +63,6 @@ export function baueStadt({ gruppe, world, RAPIER, schild }) {
   });
   laub.castShadow = true;
   wurzel.add(laub);
-
-  const deckel = plan.daecher.map(d => {
-    const teile = d.teile.map(k => {
-      const m = new THREE.Mesh(wuerfel, new THREE.MeshStandardMaterial({ color: k.farbe, roughness: 0.9 }));
-      m.position.set(k.x, k.y, k.z);
-      m.scale.set(k.b, k.h, k.t);
-      m.castShadow = m.receiveShadow = true;
-      wurzel.add(m);
-      return m;
-    });
-    return { ...d, netze: teile };
-  });
 
   for (const k of [...plan.kisten, ...plan.daecher.flatMap(d => d.teile)]) {
     if (!k.fest) continue;
@@ -76,6 +84,7 @@ export function baueStadt({ gruppe, world, RAPIER, schild }) {
 
   const leuteHalter = new THREE.Group();
   wurzel.add(leuteHalter);
+  const innen = erzeugeInnen({ gruppe: wurzel, world, RAPIER, raeume: plan.raeume, wuerfel });
   const passanten = erzeugePassanten({ gruppe: leuteHalter, bloecke: plan.bloecke });
 
   return {
@@ -84,11 +93,18 @@ export function baueStadt({ gruppe, world, RAPIER, schild }) {
       ...plan.bloecke.map(b => [b.x, b.z, b.b, b.t, "#c3b29a"])
     ],
     takt(dt, { blick, tag, stoesser, beimTreffer }) {
-      hell.emissiveIntensity = (1 - tag) * 1.4;
-      for (const d of deckel) {
+      hell.emissiveIntensity = (1 - tag) * 0.8;
+      hell.envMapIntensity = dunkel.envMapIntensity = 0.12 + tag * 0.88;
+      for (const d of huete) {
         const drin = blick.y < 7 && Math.abs(blick.x - d.x) < d.b / 2 && Math.abs(blick.z - d.z) < d.t / 2;
-        for (const n of d.netze) n.visible = !drin;
+        if (drin === d.weg) continue;
+        d.weg = drin;
+        for (const { netz, i, echt } of d.stuecke) {
+          netz.setMatrixAt(i, drin ? nix : echt);
+          netz.instanceMatrix.needsUpdate = true;
+        }
       }
+      innen.takt(blick, tag);
       leuteHalter.visible = Math.hypot(blick.x - mitte.x, blick.z - mitte.z) < 420;
       if (leuteHalter.visible) passanten.takt(dt, stoesser(), beimTreffer);
     }
