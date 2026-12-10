@@ -13,8 +13,13 @@ const fehlerTexte = {
   stumm: ["Du bist stumm geschaltet.", "You are muted."],
   zu_viele_versuche: ["Zu schnell, kurz warten.", "Too fast, wait a moment."],
   text_lang: ["Text zu lang.", "Text too long."],
+  partner_unbekannt: ["Diesen Nutzer findet der Chat nicht.", "The chat cannot find that user."],
+  zu_viele_chats: ["Zu viele offene Chats.", "Too many open chats."],
+  konten_fehler: ["Konten-Dienst gerade nicht erreichbar.", "Account service unavailable right now."],
+  anmelden: ["Chat-Anmeldung fehlgeschlagen, bitte neu laden.", "Chat sign-in failed, please reload."],
+  netz: ["Keine Verbindung zum Chat.", "No connection to the chat."],
 };
-const fehlerText = code => { const t = fehlerTexte[code]; return t ? L(t[0], t[1]) : L("Das hat nicht geklappt.", "That did not work."); };
+const fehlerText = code => { const t = fehlerTexte[code]; return t ? L(t[0], t[1]) : L(`Das hat nicht geklappt (${code}).`, `That did not work (${code}).`); };
 
 export function startMessenger({ konto, raum, wechseln }) {
   const hud = document.getElementById("hud");
