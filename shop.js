@@ -241,7 +241,7 @@ function adminWerkzeug() {
 function zeige() {
   if (!inhalt) return;
   inhalt.replaceChildren(el("button", { type: "button", class: "kontoZu", textContent: "✕", ariaLabel: L("Schließen", "Close"), onclick: () => dialog.close() }));
-  inhalt.append(el("h2", { textContent: "Shop" }));
+  inhalt.append(el("h2", { textContent: L("Paket-Shop", "Pack shop") }));
   if (meldungText) inhalt.append(el("p", { class: "shopMeldung " + meldungArt, textContent: meldungText }));
 
   if (!Konto.angemeldet()) {

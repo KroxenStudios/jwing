@@ -973,9 +973,9 @@ const SCHLOSS = erzeugeAufbrechen({
   beiEnde: () => { gedrueckt.clear(); touchGedrueckt.clear(); }
 });
 const STADT_HILFE = {
-  knacke(id, danach) {
+  knacke(id, danach, stufe) {
     if (SCHLOSS.aktiv()) return;
-    if (!SCHLOSS.start(id, ok => ok && danach())) {
+    if (!SCHLOSS.start(id, ok => ok && danach(), stufe)) {
       TON.effekt("gesperrt");
       meldung(tr("Das Schloss klemmt noch, kurz warten"));
     }
@@ -5780,9 +5780,12 @@ function schleife(zeit) {
   NAVI.takt(dt, !MENUE.offen() && !hausEditor?.aktiv() && !fightAktiv());
   if (lage.welt === "erde" && !fightAktiv() && modus === "fahr" && fussRb && !ichSitz) {
     const fund = STADTTEIL.greifMuenze(fussRb.translation(), LAEDEN.schonGeholt);
-    if (fund >= 0) LAEDEN.fund(fund);
+    if (fund) LAEDEN.fund(fund.id, fund.zone);
   }
-  if (lage.welt === "erde" && modus === "fahr" && STADTTEIL.istDrin(fokus)) LAEDEN.begruessung();
+  if (lage.welt === "erde" && modus === "fahr" && STADTTEIL.istDrin(fokus)) {
+    LAEDEN.begruessung();
+    if (fokus.y < STADTTEIL.boden + 60) LAEDEN.viertel(STADTTEIL.zoneBei(fokus));
+  }
   if (lage.welt === "erde" && !fightAktiv()) STADTTEIL.takt(dt, {
     blick: fokus, tag: tagAnteil, stoesser: rempler, ego: modus === "fahr" && ansicht === 2, wer: modus === "fahr" && fussRb && !ichSitz ? fussRb.translation() : null,
     beimTreffer: (p, wucht) => TON.effekt("landung", { abstand: camera.position.distanceTo(p.ort), staerke: Math.min(1, wucht / 20) })

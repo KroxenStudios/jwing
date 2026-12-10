@@ -3,30 +3,39 @@ import { moebliere } from "./moebel.js";
 
 const HOCH = 140, ZELLE_B = 7.4, ZELLE_T = 8.2, WAND = 2.3, LUECKE = 1.7;
 const ZUSCHNITT = [[2, 2], [2, 3], [3, 2], [3, 3], [2, 4], [3, 4], [4, 4], [5, 6]];
-const TAPETE = ["#c9bda6", "#a9b9b0", "#c4a39a", "#a8aec2", "#d3c9a0"];
+const TAPETE = { vorstadt: ["#c9bda6", "#a9b9b0", "#c4a39a", "#a8aec2", "#d3c9a0"], arm: ["#8a7d68", "#76766a", "#85706a"], mitte: ["#dad6ce", "#2f3a4a", "#4a3b3b", "#c9ced6"] };
+const ENG = { arm: [[1, 1], [2, 1], [1, 2]], vorstadt: [[2, 1], [2, 2], [1, 2]], mitte: [[2, 2], [3, 2], [2, 3], [3, 3]] };
+const BEUTE = { arm: 0.14, vorstadt: 0.33, mitte: 0.6 };
 
-export const istGeraeumig = haus => haus.saat % 100 < 22;
+export const istGeraeumig = haus => haus.saat % 100 < (haus.zone === "arm" ? 8 : 22);
+export const schaebig = farbe => "#" + new THREE.Color(farbe).lerp(new THREE.Color("#5b4d3a"), 0.45).getHexString();
 
 export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden }) {
   const stoff = new THREE.MeshStandardMaterial({ roughness: 0.85, emissive: "#ffcf8a", emissiveIntensity: 0.07 });
   const nacht = new THREE.MeshBasicMaterial({ color: "#05060a", side: THREE.BackSide, fog: false });
   const gold = new THREE.MeshStandardMaterial({ color: "#f2d230", metalness: 0.7, roughness: 0.3, emissive: "#6b5500" });
   const taler = new THREE.CylinderGeometry(0.14, 0.14, 0.04, 16);
+  const korken = new THREE.MeshStandardMaterial({ color: "#d2603a", metalness: 0.5, roughness: 0.45, emissive: "#4a1a08" });
+  const zacken = new THREE.CylinderGeometry(0.11, 0.13, 0.06, 9);
   const lage = new THREE.Matrix4(), ort = new THREE.Vector3(), mass = new THREE.Vector3(), gerade = new THREE.Quaternion(), ton = new THREE.Color();
   let offen = null;
 
-  function entwirf(haus, nr) {
-    let s = (haus.saat % 2147483000) + 11;
+  function entwirf(haus, nr, etage) {
+    let s = ((haus.saat + etage * 104729) % 2147483000) + 11;
     const zufall = () => ((s = (s * 48271) % 2147483647) / 2147483647);
     zufall();
-    const wurf = zufall();
-    const [spalten, reihen] = ZUSCHNITT[wurf > 0.9 ? 7 : Math.floor((wurf / 0.9) * 7)];
+    zufall();
+    const wurf = zufall(), arm = haus.zone === "arm", spitze = etage > 0 && etage === haus.etagen - 1;
+    const eng = ENG[haus.zone];
+    const [spalten, reihen] = istGeraeumig(haus) ? ZUSCHNITT[wurf > 0.9 ? 7 : Math.floor((wurf / 0.9) * 7)] : eng[Math.floor(wurf * eng.length)];
     const breit = spalten * ZELLE_B, tief = reihen * ZELLE_T;
     const links = haus.x - breit / 2, vorn = haus.z + tief / 2;
-    const teile = [], muenzen = [], farbe = TAPETE[haus.saat % TAPETE.length];
+    const tapeten = TAPETE[haus.zone];
+    const teile = [], muenzen = [], farbe = tapeten[(haus.saat + (haus.zone === "mitte" ? etage : 0)) % tapeten.length];
     const kiste = (x, y, z, b, h, t, f, fest = true) => teile.push({ x, y, z, b, h, t, farbe: f, fest });
+    const taler = (i, k, n, x, z) => muenzen.push({ id: 100000 + nr * 10000 + etage * 200 + (i * 10 + k) * 3 + n, x, z });
 
-    kiste(haus.x, -0.2, haus.z, breit + 0.4, 0.4, tief + 0.4, "#9d8566");
+    kiste(haus.x, -0.2, haus.z, breit + 0.4, 0.4, tief + 0.4, arm ? "#6e5d47" : haus.zone === "mitte" ? "#5a5e66" : "#9d8566");
     function wandzug(vonX, vonZ, laengs, lang, luecke) {
       const stueck = (ab, wie) => laengs === "x"
         ? kiste(vonX + ab + wie / 2, WAND / 2, vonZ, wie, WAND, 0.22, farbe)
@@ -44,13 +53,20 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden }) {
 
     const tuerSpalte = Math.floor(spalten / 2);
     const tuer = { x: links + (tuerSpalte + 0.5) * ZELLE_B, z: vorn };
-    kiste(tuer.x, 0.78, vorn - 0.14, 1.1, 1.56, 0.08, "#6b4a2d", false);
-    kiste(tuer.x + 0.35, 0.75, vorn - 0.2, 0.1, 0.1, 0.06, "#e8c13d", false);
+    const stellen = [];
+    const hinten = vorn - tief;
+    if (etage === 0) {
+      stellen.push({ art: "tuer", x: tuer.x, z: vorn - 0.6 });
+    } else {
+      stellen.push({ art: "runter", x: tuer.x - 0.5, z: vorn - 0.9 });
+      if (haus.etagen > 7) stellen.push({ art: "lift", x: tuer.x + 2.2, z: vorn - 0.8 });
+    }
+    if (etage < haus.etagen - 1) stellen.push({ art: "hoch", x: links + breit - 1.15, z: hinten + 1.15 });
 
     for (let i = 0; i < spalten; i++) {
       for (let k = 0; k < reihen; k++) {
         const x = links + (i + 0.5) * ZELLE_B, z = vorn - (k + 0.5) * ZELLE_T;
-        const eingang = i === tuerSpalte && k === 0, w = zufall();
+        const eingang = i === tuerSpalte && k === 0, w = arm ? 1 : zufall();
         if (!eingang && w < 0.14) {
           kiste(x, 0.02, z, ZELLE_B - 0.6, 0.03, ZELLE_T - 0.6, "#4f9446", false);
           for (const [dx, dz] of [[-2.3, -2.5], [2.4, -2.2], [-2.1, 2.4], [2.2, 2.6]]) {
@@ -68,10 +84,33 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden }) {
           const zimmer = moebliere({ x, z, b: ZELLE_B, t: ZELLE_T, vorne: 1, art: "wohnung", saat: 1 + Math.floor(zufall() * 2e9) });
           for (const t of zimmer.teile) if (Math.abs(t.x - x) < ZELLE_B / 2 - 0.15) teile.push(t);
         }
-        if (!eingang && zufall() < 0.35) muenzen.push({ id: 100000 + nr * 100 + i * 10 + k, x: x + (zufall() - 0.5) * 1.4, z: z + (zufall() - 0.5) * 1.4 });
+        if (spitze) for (let n = 0; n < 2; n++) taler(i, k, n, x - 0.6 + n * 1.2, z + (zufall() - 0.5) * 1.4);
+        else if (!eingang && zufall() < BEUTE[haus.zone]) taler(i, k, 0, x + (zufall() - 0.5) * 1.4, z + (zufall() - 0.5) * 1.4);
       }
     }
-    return { teile, muenzen, tuer, breit, tief, spawn: { x: tuer.x, z: vorn - 1.3 }, zimmer: spalten * reihen };
+    const moebel = teile.filter(q => q.y < 0 || q.h >= WAND || !stellen.some(p => Math.abs(q.x - p.x) < 0.9 + q.b / 2 && Math.abs(q.z - p.z) < 0.9 + q.t / 2));
+    if (arm) for (const q of moebel) q.farbe = schaebig(q.farbe);
+    teile.length = 0;
+    teile.push(...moebel);
+
+    for (const p of stellen) {
+      if (p.art === "tuer") {
+        kiste(p.x, 0.78, vorn - 0.14, 1.1, 1.56, 0.08, "#6b4a2d", false);
+        kiste(p.x + 0.35, 0.75, vorn - 0.2, 0.1, 0.1, 0.06, "#e8c13d", false);
+      } else if (p.art === "lift") {
+        kiste(p.x, 0.9, vorn - 0.14, 1.2, 1.8, 0.08, "#b9c2cc", false);
+        kiste(p.x, 0.9, vorn - 0.19, 0.04, 1.7, 0.03, "#2a3038", false);
+        kiste(p.x, 1.98, vorn - 0.2, 0.5, 0.14, 0.04, "#ffb02e", false);
+      } else if (p.art === "hoch") {
+        for (let n = 0; n < 6; n++) kiste(p.x, 0.12 + n * 0.17, p.z + 0.65 - n * 0.27, 1.2, 0.12, 0.3, "#c9a06a", false);
+        kiste(p.x + 0.66, 0.75, p.z, 0.07, 1.5, 0.07, "#3d434c", false);
+      } else {
+        kiste(p.x, 0.025, p.z, 1.25, 0.04, 1.25, "#121418", false);
+        for (let n = 0; n < 4; n++) kiste(p.x, 0.06, p.z - 0.45 + n * 0.3, 1.05 - n * 0.16, 0.03, 0.16, "#8a6f4c", false);
+        for (const k of [-1, 1]) kiste(p.x + k * 0.68, 0.35, p.z, 0.07, 0.7, 1.3, "#3d434c", false);
+      }
+    }
+    return { teile, muenzen, stellen, breit, tief, zimmer: spalten * reihen };
   }
 
   function schliesse() {
@@ -86,9 +125,9 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden }) {
   return {
     schliesse,
     aktiv: () => !!offen,
-    oeffne(haus, nr, schon) {
+    oeffne(haus, nr, etage, bei, schon) {
       schliesse();
-      const plan = entwirf(haus, nr);
+      const plan = entwirf(haus, nr, etage);
       const halter = new THREE.Group();
       halter.position.y = HOCH;
       const netz = new THREE.InstancedMesh(wuerfel, stoff, plan.teile.length);
@@ -106,7 +145,7 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden }) {
       decke.position.set(haus.x, WAND + 0.06, haus.z);
       decke.scale.set(plan.breit, 0.1, plan.tief);
       const stuecke = plan.muenzen.filter(m => !schon(m.id)).map(m => {
-        const muenze = new THREE.Mesh(taler, gold);
+        const muenze = haus.zone === "mitte" ? new THREE.Mesh(taler, gold) : new THREE.Mesh(zacken, korken);
         muenze.position.set(m.x, 0.42, m.z);
         muenze.rotation.x = Math.PI / 2;
         halter.add(muenze);
@@ -114,11 +153,16 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden }) {
       });
       halter.add(netz, huelle, decke);
       gruppe.add(halter);
-      offen = { halter, netz, huelle, decke, klumpen, stuecke, plan, haus, nr };
-      return { x: plan.spawn.x, y: HOCH, z: plan.spawn.z, zimmer: plan.zimmer };
+      offen = { halter, netz, huelle, decke, klumpen, stuecke, plan, haus, nr, etage };
+      const ziel = plan.stellen.find(p => p.art === bei) || plan.stellen[0];
+      const richtung = ziel.z > haus.z ? -1 : 1;
+      return { x: ziel.x, y: HOCH, z: ziel.z + richtung * (ziel.art === "hoch" ? 1.15 : 0.6), blickt: richtung < 0 ? 0 : Math.PI, zimmer: plan.zimmer };
     },
-    amAusgang: p => !!offen && Math.hypot(p.x - offen.plan.tuer.x, p.z - offen.plan.tuer.z) < 1.5 && Math.abs(p.y - HOCH) < 2,
-    haus: () => offen?.haus,
+    stelle(p) {
+      if (!offen || Math.abs(p.y - HOCH) > 2) return null;
+      return offen.plan.stellen.find(s => Math.hypot(p.x - s.x, p.z - s.z) < 1.25)?.art ?? null;
+    },
+    wo: () => offen && { haus: offen.haus, nr: offen.nr, etage: offen.etage },
     takt(wer, ego, zeit) {
       if (!offen) return;
       offen.decke.visible = ego;
