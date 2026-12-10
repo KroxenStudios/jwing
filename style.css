@@ -519,17 +519,10 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 #modelleDialog .kontoInhalt, #kartenDialog .kontoInhalt { max-width: 1100px; margin: 0 auto; padding: 28px 20px 24px; }
 #modelleDialog .kontoZu, #kartenDialog .kontoZu { position: fixed; top: 12px; right: 16px; font-size: 22px; z-index: 2; }
 #modelleDialog .modellListe, #kartenDialog .modellListe { max-height: none; overflow: visible; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
-#kontoDialog {
-  width: min(400px, calc(100vw - 24px));
-  max-height: calc(100vh - 24px);
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: var(--panel-solid);
-  color: var(--text);
-  box-shadow: 0 20px 60px #000a;
-}
-#kontoDialog::backdrop { background: #0008; backdrop-filter: blur(3px); }
+#kontoDialog { width: 100vw; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; overflow: auto; background: #0c1522; color: var(--text); }
+#kontoDialog .kontoInhalt { max-width: 560px; margin: 0 auto; padding: 56px 20px 32px; gap: 12px; }
+#kontoDialog .kontoZu { position: fixed; top: 12px; right: 16px; font-size: 22px; z-index: 2; }
+#kontoDialog .kontoInhalt button.kontoChat { padding: 12px 14px; font-size: 15px; }
 .kontoInhalt { position: relative; padding: 22px 20px 18px; display: grid; gap: 10px; }
 .kontoInhalt h2 { margin: 0; font-size: 18px; }
 .kontoInhalt h3 { margin: 6px 0 0; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -744,7 +737,7 @@ body.bau #chatForm, body.bau #chatProtokoll { left: 274px; }
 #chatProtokoll li { border-radius: 7px; background: #10151c99; backdrop-filter: none; }
 
 /* dialoge und modus-auswahl */
-#kontoDialog, #raumDialog, #spielerDialog, .meldeDialog { border-radius: 12px; box-shadow: 0 12px 40px #0008; }
+#raumDialog, #spielerDialog, .meldeDialog { border-radius: 12px; box-shadow: 0 12px 40px #0008; }
 .modusKasten { border-radius: 12px; background: #151a22; }
 .modusKachel, #kartenListe button { border-width: 1px; border-radius: 8px; background: #1c222b; }
 .modellBild.leer { font-size: 18px; }
@@ -1302,7 +1295,7 @@ body.touch #game #hud button#btnAnsicht:not(#coinsBtn) { display: none; }
 #hud #chatBtn:hover { background: var(--accent-soft); }
 #hud #chatBtn.neu { border-color: var(--accent); color: var(--accent); }
 body.touch #hud #chatBtn { padding: 2px 8px; }
-#chatDialog { position: fixed; inset: auto 12px 12px auto; margin: 0; width: min(380px, calc(100vw - 24px)); max-height: min(560px, calc(100vh - 80px)); overflow-y: auto; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-solid); color: var(--text); box-shadow: 0 12px 40px #0008; z-index: 30; }
+#chatDialog { position: fixed; inset: auto 12px 12px auto; margin: 0; width: min(380px, calc(100vw - 24px)); max-height: min(560px, calc(100vh - 80px)); overflow-y: auto; padding: 0; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-solid); color: var(--text); box-shadow: 0 12px 40px #0008; z-index: 61; }
 #chatToasts { position: fixed; top: 64px; right: 12px; display: grid; gap: 8px; width: min(320px, calc(100vw - 24px)); z-index: 40; pointer-events: none; }
 .chatToast { pointer-events: auto; position: relative; display: grid; gap: 4px; padding: 10px 34px 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-solid); color: var(--text); box-shadow: 0 10px 30px #0008; animation: chatToastRein .18s ease-out; }
 .chatToast.karte { border-color: var(--accent); }
@@ -1339,6 +1332,20 @@ body.touch #hud #radBtn { padding: 2px 8px; }
 .radZeiger { position: absolute; top: -6px; left: 50%; width: 0; height: 0; margin-left: -12px; border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 26px solid #fff; filter: drop-shadow(0 2px 3px #000b); }
 .radErgebnis { margin: 0; min-height: 1.4em; text-align: center; font-size: 15px; font-weight: 600; color: #f0c64a; }
 .radErgebnis:empty { min-height: 0; }
+.radSerieBox { display: grid; gap: 6px; }
+.radSerieBox[hidden] { display: none; }
+.radSerie { margin: 0; font-size: 13px; line-height: 1.35; color: #ffb877; }
+.radTreppe { display: flex; align-items: flex-end; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.radTreppe li { flex: 1; display: grid; justify-items: center; align-content: center; min-height: 34px; border: 1px solid var(--line); border-radius: 8px; background: #ffffff0a; color: var(--muted); }
+.radTreppe li:nth-child(2) { min-height: 38px; }
+.radTreppe li:nth-child(3) { min-height: 42px; }
+.radTreppe li:nth-child(4) { min-height: 47px; }
+.radTreppe li:nth-child(5) { min-height: 52px; }
+.radTreppe li.durch { background: #ff9a4d14; }
+.radTreppe li.hier { border-color: #ff9a4d; background: #ff9a4d33; color: #fff; box-shadow: 0 0 10px #ff9a4d55; }
+.radTreppe small { font-size: 10px; }
+.radTreppe b { font-size: 14px; font-variant-numeric: tabular-nums; }
+#radDialog { max-height: calc(100dvh - 16px); overflow-y: auto; }
 .streakKarte { display: inline-flex; align-items: center; gap: 10px; margin: 10px 0 4px; padding: 8px 16px 8px 12px; border: 1px solid #ff9a4d66; border-radius: 14px; background: linear-gradient(135deg, #ff9a4d22, #ff4d4d14); }
 .streakKarte svg { width: 34px; height: 34px; fill: #ff9a4d; filter: drop-shadow(0 0 6px #ff9a4d88); }
 .streakKarte b { font-size: 32px; line-height: 1; color: #ffb877; font-variant-numeric: tabular-nums; }
