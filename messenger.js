@@ -40,7 +40,9 @@ export function startMessenger({ konto, raum, wechseln }) {
     const n = ungelesen();
     knopf.textContent = L("Nachrichten", "Messages") + (n ? ` (${n})` : "");
     knopf.classList.toggle("neu", n > 0);
+    knopf.dataset.ungelesen = n;
   };
+  window.addEventListener("krox-chat", () => oeffnen());
   beschriftung();
 
   async function ticketHolen() {
