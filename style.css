@@ -1374,3 +1374,16 @@ body.touch #hud #radBtn { padding: 2px 8px; }
 .chatProfil .abzeichenReihe { margin: 0 !important; }
 @media (prefers-reduced-motion: no-preference) { .streakKarte svg { animation: flammeWackeln 2.4s ease-in-out infinite; transform-origin: 50% 90%; } }
 @keyframes flammeWackeln { 0%, 100% { transform: scale(1) rotate(-2deg); } 50% { transform: scale(1.08) rotate(2deg); } }
+
+#ladenFenster { position: fixed; right: 18px; top: 50%; transform: translateY(-50%); z-index: 44; width: min(320px, calc(100vw - 36px)); max-height: 82vh; overflow: auto; color: #f4f7fb; font: 15px system-ui, sans-serif; }
+#ladenFenster[hidden], body.menue #ladenFenster { display: none; }
+.ladenKarte { background: rgba(13, 19, 29, 0.93); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px; padding: 14px 16px 16px; display: grid; gap: 7px; }
+.ladenKopf { display: flex; align-items: center; gap: 10px; }
+.ladenKopf h3 { margin: 0; flex: 1; font-size: 18px; }
+.ladenGeld { color: #f2d230; font-weight: 700; }
+.ladenKarte h4 { margin: 8px 0 0; opacity: 0.65; font-size: 13px; }
+.ladenZeile { display: flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.06); border-radius: 10px; padding: 7px 8px 7px 11px; }
+.ladenZeile i { width: 14px; height: 14px; border-radius: 4px; }
+.ladenZeile span { flex: 1; }
+.ladenKarte button { background: rgba(255, 255, 255, 0.12); color: inherit; border: 0; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
+.ladenKarte button:disabled { opacity: 0.4; cursor: default; }
