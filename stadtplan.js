@@ -9,7 +9,7 @@ const breite = SPALTEN * SCHRITT_X + STRASSE, tiefe = REIHEN * SCHRITT_Z + STRAS
 export const STADT = { x0: 950, z0: -560, breite, tiefe, y: 18, spalten: SPALTEN, reihen: REIHEN, zufahrtZ: -560 + 4 * SCHRITT_Z + STRASSE / 2 };
 
 const KERN = { i: 14, k: 11.5 };
-const WAHRZEICHEN = { "14,11": 124, "10,9": 96, "18,14": 108, "12,15": 88, "17,8": 92 };
+const WAHRZEICHEN = { "14,11": 290, "10,9": 215, "18,14": 245, "12,15": 200, "17,8": 225 };
 const kernWeit = (i, k) => Math.hypot((i - KERN.i) / 8.2, (k - KERN.k) / 7.2);
 function zoneVon(i, k) {
   if (kernWeit(i, k) < 1) return "mitte";
@@ -52,7 +52,7 @@ export function planeStadt(saat = 20261210) {
     for (let k = 0; k < proZeile; k++) {
       kacheln.push({
         x: STADT.x0 + STRASSE / 2 + (i + 0.5) * JE_KACHEL * SCHRITT_X, z: STADT.z0 + STRASSE / 2 + (k + 0.5) * JE_KACHEL * SCHRITT_Z,
-        b: JE_KACHEL * SCHRITT_X, t: JE_KACHEL * SCHRITT_Z, kisten: [], glas: [], kronen: [], neon: []
+        b: JE_KACHEL * SCHRITT_X, t: JE_KACHEL * SCHRITT_Z, kisten: [], glas: [], kronen: [], neon: [], sockel: [], sockelglas: []
       });
     }
   }
@@ -91,6 +91,22 @@ export function planeStadt(saat = 20261210) {
     }
   }
 
+  function reihe(h, achse, seite, ab, bis) {
+    const wie = Math.max(1, Math.round((bis - ab) / 2.4)), breit = (bis - ab) / wie;
+    const quer = achse === "z";
+    for (let n = 0; n < wie; n++) {
+      const u = ab + breit * (n + 0.5), licht = breit - 0.34;
+      const px = quer ? h.x + u : h.x + seite * (h.b / 2 - 0.1), pz = quer ? h.z + seite * (h.t / 2 - 0.1) : h.z + u;
+      kachel.sockel.push({ x: px, y: 0.94, z: pz, b: quer ? licht + 0.14 : 0.23, h: 1.52, t: quer ? 0.23 : licht + 0.14, farbe: RAHMEN });
+      kachel.sockelglas.push({ x: px, y: 0.94, z: pz, b: quer ? licht : 0.27, h: 1.38, t: quer ? 0.27 : licht, an: zufall() < lichter });
+    }
+  }
+  function glasfront(h, rest) {
+    if (rest > 1) for (const k of [-1, 1]) reihe(h, "z", h.vorne, ...[k * (h.tuer.b / 2 + 0.2), k * (h.b / 2 - 0.35)].sort((a, c) => a - c));
+    reihe(h, "z", -h.vorne, -h.b / 2 + 0.35, h.b / 2 - 0.35);
+    for (const s of [-1, 1]) reihe(h, "x", s, -h.t / 2 + 0.35, h.t / 2 - 0.35);
+  }
+
   function satteldach(h, ab, nr) {
     const farbe = zieh(h.zone === "arm" ? ROST : ZIEGEL), halb = h.t / 2 + 0.25, steig = 0.62;
     const lang = halb / Math.cos(steig), kamm = halb * Math.tan(steig);
@@ -108,8 +124,8 @@ export function planeStadt(saat = 20261210) {
 
   function hoehe(zone, weit, stadtNah) {
     if (zone === "arm") return zufall() < 0.3 ? 1 : 0;
-    if (zone === "mitte") return Math.round(16 + Math.max(0, 1 - weit) * 30 + zufall() * zufall() * 34);
-    if (weit < 1.4) return 4 + Math.floor(zufall() * zufall() * 11);
+    if (zone === "mitte") return Math.round(38 + Math.max(0, 1 - weit) * 62 + zufall() * zufall() * 60);
+    if (weit < 1.4) return 6 + Math.floor(zufall() * zufall() * 22);
     return Math.floor(zufall() * zufall() * (1.5 + stadtNah * stadtNah * 6));
   }
 
@@ -132,9 +148,12 @@ export function planeStadt(saat = 20261210) {
     kiste(x, 0.06, z + vorne * (t / 2 + 0.22), tuer.b + 0.35, 0.09, 0.45, BETON);
 
     const rest = (b - tuer.b) / 2;
-    if (rest > 1) for (const k of [-1, 1]) ladenfenster(h, "z", vorne, k * (tuer.b + rest) / 2, laden ? 0.92 : 1.05, rest - 0.55, laden ? 1.05 : 0.75);
-    for (const s of aussen) ladenfenster(h, "x", s, 0, 1.05, Math.min(2.4, t * 0.34), 0.75);
-    ladenfenster(h, "z", -vorne, b * 0.2, 1.1, 1.1, 0.7);
+    if (hochbau) glasfront(h, rest);
+    else {
+      if (rest > 1) for (const k of [-1, 1]) ladenfenster(h, "z", vorne, k * (tuer.b + rest) / 2, laden ? 0.92 : 1.05, rest - 0.55, laden ? 1.05 : 0.75);
+      for (const s of aussen) ladenfenster(h, "x", s, 0, 1.05, Math.min(2.4, t * 0.34), 0.75);
+      ladenfenster(h, "z", -vorne, b * 0.2, 1.1, 1.1, 0.7);
+    }
 
     if (hochbau) turm(h, nr, stockwerke, riese);
     else aufbau(h, nr, stockwerke, aussen, stadtNah);
@@ -199,8 +218,8 @@ export function planeStadt(saat = 20261210) {
     const oben = ERDGESCHOSS + stockwerke * STOCK;
     const sims = zieh(["#e7e3d8", "#2a3038", "#d9b64a", "#9fb0c0"]);
     const stufen = riese ? [[0.4, 1], [0.65, 0.82], [0.84, 0.64], [1, 0.46]]
-      : stockwerke > 30 ? [[0.55 + zufall() * 0.15, 1], [0.84, 0.8], [1, 0.58]]
-      : stockwerke > 14 ? [[0.7, 1], [1, 0.74]] : [[1, 1]];
+      : stockwerke > 70 ? [[0.55 + zufall() * 0.15, 1], [0.84, 0.82], [1, 0.62]]
+      : stockwerke > 30 ? [[0.7, 1], [1, 0.76]] : [[1, 1]];
     let ab = 0, letzte = 1;
     for (const [anteil, f] of stufen) {
       const bis = Math.round(stockwerke * anteil);
@@ -227,8 +246,8 @@ export function planeStadt(saat = 20261210) {
 
     const w = riese ? 0 : zufall();
     if (w < 0.4) {
-      const mast = riese ? 26 : 3 + zufall() * 8;
-      if (riese) for (const [f, y] of [[0.3, 1.5], [0.18, 4.5], [0.09, 8]]) kiste(x, oben + y, z, b * f, 3.2, t * f, sims, { haus: nr });
+      const mast = riese ? 55 : 4 + zufall() * 18;
+      if (riese) for (const [f, y] of [[0.3, 4], [0.18, 12], [0.09, 21]]) kiste(x, oben + y, z, b * f, 9, t * f, sims, { haus: nr });
       kiste(x, oben + mast / 2, z, riese ? 0.45 : 0.16, mast, riese ? 0.45 : 0.16, "#b9c0c8", { haus: nr });
       leuchte(x, oben + mast + 0.2, z, 0.5, 0.45, 0.5, "#ff4038");
     } else if (w < 0.65) {
@@ -305,6 +324,11 @@ export function planeStadt(saat = 20261210) {
       if (i === 5 && k === 6 || i === 3 && k === 14 || i === 11 && k === 10) { markt(m); continue; }
 
       const innenB = BLOCK_B - GEHWEG * 2, innenT = BLOCK_T - GEHWEG * 2;
+      if (zone === "mitte" && (i * 7 + k * 11) % 9 < (weit < 0.6 ? 6 : 3)) {
+        const b = innenB - 3 - zufall() * 5, t = innenT - 2 - zufall() * 3, vorne = zufall() < 0.5 ? -1 : 1;
+        haus(m.x, m.z + vorne * (innenT - t) / 2, b, t, vorne, [-1, 1], nah, zone, weit);
+        continue;
+      }
       const anzahl = zone === "mitte" ? 2 : zone === "arm" ? 4 : zufall() < 0.3 ? 4 : 3, losB = innenB / anzahl;
       for (let s = 0; s < anzahl; s++) {
         for (const vorne of [-1, 1]) {

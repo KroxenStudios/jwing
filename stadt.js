@@ -66,9 +66,12 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
   for (const m of Object.values(muster)) m.material.depthTest = true;
 
   const kacheln = plan.kacheln.map((k, nr) => {
-    const g = new THREE.Group(), fein = new THREE.Group(), tafeln = new THREE.Group();
+    const g = new THREE.Group(), fein = new THREE.Group(), tafeln = new THREE.Group(), sockel = new THREE.Group();
     wurzel.add(g);
-    g.add(fein, tafeln);
+    g.add(fein, tafeln, sockel);
+    schar(sockel, k.sockel, mauer, wuerfel, false);
+    schar(sockel, k.sockelglas.filter(f => !f.an), dunkel, wuerfel, false);
+    schar(sockel, k.sockelglas.filter(f => f.an), hell, wuerfel, false);
     schar(g, k.kisten.filter(q => !q.giebel && !q.fassade), mauer);
     schar(g, k.kisten.filter(q => q.fassade), fassade.stoff);
     schar(g, k.neon, reklame, wuerfel, false);
@@ -82,7 +85,7 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
       t.position.set(s.x, s.y, s.z);
       tafeln.add(t);
     }
-    return { ...k, fein, tafeln, klumpen: null };
+    return { ...k, fein, tafeln, sockelwerk: sockel, klumpen: null };
   });
 
   function verfestige(k) {
@@ -256,6 +259,7 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
         const d = Math.hypot(Math.max(0, Math.abs(hier.x - k.x) - k.b / 2), Math.max(0, Math.abs(hier.z - k.z) - k.t / 2));
         k.fein.visible = d < FEIN;
         k.tafeln.visible = d < 45;
+        k.sockelwerk.visible = d < 70;
         if (k.klumpen && d > FEST_WEG) loese(k);
         else if (!k.klumpen && d < FEST_AB && (!gebaut || d < 8)) { verfestige(k); gebaut = true; }
       }
