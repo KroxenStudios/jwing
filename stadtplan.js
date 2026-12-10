@@ -15,67 +15,89 @@ function wuerfler(saat) {
 
 export function planeStadt(saat = 7341) {
   const zufall = wuerfler(saat);
-  const aus = { kisten: [], fenster: [], daecher: [], runden: [], schilder: [] };
+  const aus = { kisten: [], fenster: [], daecher: [], runden: [], schilder: [], raeume: [] };
   const zieh = liste => liste[Math.floor(zufall() * liste.length)];
   const kiste = (x, y, z, b, h, t, farbe, fest = true, ziel = aus.kisten) => ziel.push({ x, y, z, b, h, t, farbe, fest });
   const deko = (x, y, z, b, h, t, farbe) => kiste(x, y, z, b, h, t, farbe, false);
 
-  function fensterReihen(x, z, b, t, ab, hoch) {
+  function fensterReihen(x, z, b, t, ab, hoch, haus) {
+    const scheibe = (px, y, pz, br, ti) => aus.fenster.push({ x: px, y, z: pz, b: br, h: 1.5, t: ti, an: zufall() < 0.45, haus });
     for (let y = ab; y < hoch - 1; y += 3) {
       for (const seite of [-1, 1]) {
-        for (let u = -b / 2 + 1.6; u <= b / 2 - 1.4; u += 2.6) aus.fenster.push({ x: x + u, y, z: z + seite * (t / 2 + 0.03), b: 1.3, h: 1.5, t: 0.06, an: zufall() < 0.45 });
-        for (let u = -t / 2 + 1.6; u <= t / 2 - 1.4; u += 2.6) aus.fenster.push({ x: x + seite * (b / 2 + 0.03), y, z: z + u, b: 0.06, h: 1.5, t: 1.3, an: zufall() < 0.45 });
+        for (let u = -b / 2 + 1.6; u <= b / 2 - 1.4; u += 2.6) scheibe(x + u, y, z + seite * (t / 2 + 0.03), 1.3, 0.06);
+        for (let u = -t / 2 + 1.6; u <= t / 2 - 1.4; u += 2.6) scheibe(x + seite * (b / 2 + 0.03), y, z + u, 0.06, 1.3);
       }
     }
   }
 
-  function turm(x, z, b, t, vorne) {
-    const etagen = 2 + Math.floor(zufall() * zufall() * 7);
-    const hoch = etagen * 3 + 0.6, farbe = zieh(FASSADEN);
-    kiste(x, hoch / 2, z, b, hoch, t, farbe);
-    deko(x, 0.45, z, b + 0.12, 0.9, t + 0.12, SOCKEL);
-    deko(x, hoch + 0.2, z, b + 0.5, 0.4, t + 0.5, DACH);
-    if (zufall() < 0.6) deko(x + (zufall() - 0.5) * b * 0.4, hoch + 1.1, z, 2.4, 1.4, 2, BETON);
-    deko(x, 1.2, z + vorne * (t / 2 + 0.06), 1.6, 2.4, 0.1, "#3d3029");
-    fensterReihen(x, z, b, t, 4.2, hoch);
-  }
-
-  function huelle(x, z, b, t, hoch, farbe, loecher) {
-    const dick = 0.4;
+  function huelle(x, z, b, t, hoch, farbe, loecher, { dick = 0.4, fest = true } = {}) {
     for (const [achse, seite] of [["z", -1], ["z", 1], ["x", -1], ["x", 1]]) {
       const lang = achse === "z" ? b : t - dick * 2;
       const loch = loecher.find(l => l.achse === achse && l.seite === seite);
       const stueck = (u, breit, y, h) => achse === "z"
-        ? kiste(x + u, y, z + seite * (t - dick) / 2, breit, h, dick, farbe)
-        : kiste(x + seite * (b - dick) / 2, y, z + u, dick, h, breit, farbe);
+        ? kiste(x + u, y, z + seite * (t - dick) / 2, breit, h, dick, farbe, fest)
+        : kiste(x + seite * (b - dick) / 2, y, z + u, dick, h, breit, farbe, fest);
       if (!loch) { stueck(0, lang, hoch / 2, hoch); continue; }
       const rest = (lang - loch.breit) / 2;
       for (const k of [-1, 1]) stueck(k * (loch.breit + rest) / 2, rest, hoch / 2, hoch);
-      stueck(0, loch.breit, (hoch + loch.hoch) / 2, hoch - loch.hoch);
+      if (hoch > loch.hoch) stueck(0, loch.breit, (hoch + loch.hoch) / 2, hoch - loch.hoch);
     }
+  }
+
+  function glas(x, z, b, t, achse, seite, u, y, breit, h) {
+    const quer = achse === "z";
+    const px = quer ? x + u : x + seite * (b / 2 - 0.2), pz = quer ? z + seite * (t / 2 - 0.2) : z + u;
+    deko(px, y, pz, quer ? breit + 0.24 : 0.46, h + 0.24, quer ? 0.46 : breit + 0.24, "#e9e5da");
+    aus.fenster.push({ x: px, y, z: pz, b: quer ? breit : 0.52, h, t: quer ? 0.52 : breit, an: zufall() < 0.65 });
+  }
+
+  function erdgeschoss(x, z, b, t, vorne, hoch, farbe, tuerB) {
+    const loch = [{ achse: "z", seite: vorne, breit: tuerB, hoch: 3.15 }];
+    huelle(x, z, b, t, hoch, farbe, loch);
+    huelle(x, z, b + 0.14, t + 0.14, 0.6, SOCKEL, loch, { dick: 0.2, fest: false });
+    const rest = (b - tuerB) / 2;
+    for (const k of [-1, 1]) glas(x, z, b, t, "z", vorne, k * (tuerB + rest) / 2, 1.85, rest - 1.3, 1.9);
+    for (const seite of [-1, 1]) for (const u of [-2.7, 2.7]) glas(x, z, b, t, "x", seite, u, 2.1, 2.3, 1.5);
+    for (const u of [-b / 4, b / 4]) glas(x, z, b, t, "z", -vorne, u, 2.25, 2, 1.25);
+    deko(x, 0.05, z, b - 0.5, 0.06, t - 0.5, "#c9b291");
+  }
+
+  function deckel(x, z, b, t) {
+    const d = { x, z, b, t, teile: [] };
+    aus.daecher.push(d);
+    return d;
+  }
+
+  const raum = (x, z, b, t, vorne, art, tueren) => aus.raeume.push({ x, z, b, t, vorne, art, tueren, saat: 1 + Math.floor(zufall() * 1e6) });
+
+  function turm(x, z, b, t, vorne) {
+    const etagen = 2 + Math.floor(zufall() * zufall() * 7);
+    const hoch = etagen * 3 + 0.6, farbe = zieh(FASSADEN), diele = 3.8;
+    erdgeschoss(x, z, b, t, vorne, diele, farbe, 3.6);
+    const oben = deckel(x, z, b, t), nr = aus.daecher.length - 1;
+    kiste(x, (hoch + diele) / 2, z, b, hoch - diele, t, farbe, true, oben.teile);
+    kiste(x, hoch + 0.2, z, b + 0.5, 0.4, t + 0.5, DACH, false, oben.teile);
+    if (zufall() < 0.6) kiste(x + (zufall() - 0.5) * b * 0.4, hoch + 1.1, z, 2.4, 1.4, 2, BETON, false, oben.teile);
+    fensterReihen(x, z, b, t, 5.1, hoch, nr);
+    raum(x, z, b, t, vorne, zieh(["wohnung", "wohnung", "buero", "lobby"]), [{ z: z + vorne * (t / 2 - 0.2), b: 3.6, h: 3.15 }]);
   }
 
   function laden(x, z, b, t, vorne) {
     const farbe = zieh(FASSADEN), markise = zieh(MARKISEN), hoch = 4.6;
-    huelle(x, z, b, t, hoch, farbe, [{ achse: "z", seite: vorne, breit: 4.4, hoch: 3.3 }]);
-    deko(x, 0.05, z, b - 0.5, 0.06, t - 0.5, "#c9b291");
+    const art = zieh(["laden", "cafe", "baecker", "werkstatt"]);
+    erdgeschoss(x, z, b, t, vorne, hoch, farbe, 4.4);
     deko(x, 3.55, z + vorne * (t / 2 + 0.55), 6.4, 0.16, 1.3, markise);
-    kiste(x - b * 0.22, 0.55, z - vorne * (t / 2 - 2.4), 4, 1.1, 0.8, HOLZ);
-    for (const k of [-1, 1]) kiste(x + k * (b / 2 - 0.9), 1.1, z - vorne * 1.2, 0.7, 2.2, t * 0.45, HOLZ);
-    for (let i = 0; i < 5; i++) deko(x + (i % 2 ? 1 : -1) * (b / 2 - 0.9), 2.35, z - vorne * 1.2 + (i - 2) * 0.9, 0.5, 0.3, 0.5, zieh(MARKISEN));
-    const dach = { x, z, b, t, teile: [] };
-    kiste(x, hoch + 0.15, z, b + 0.3, 0.3, t + 0.3, DACH, true, dach.teile);
-    aus.daecher.push(dach);
-    aus.schilder.push({ x, y: hoch + 1.1, z: z + vorne * (t / 2), art: zieh(["laden", "cafe", "baecker", "werkstatt"]) });
+    kiste(x, hoch + 0.15, z, b + 0.3, 0.3, t + 0.3, DACH, true, deckel(x, z, b, t).teile);
+    aus.schilder.push({ x, y: hoch + 1.1, z: z + vorne * (t / 2), art });
+    raum(x, z, b, t, vorne, art, [{ z: z + vorne * (t / 2 - 0.2), b: 4.4, h: 3.15 }]);
   }
 
   function halle(x, z, b, t) {
     const hoch = 6;
     huelle(x, z, b, t, hoch, "#8d959c", [-1, 1].map(seite => ({ achse: "z", seite, breit: 8, hoch: 4.8 })));
-    for (const [kx, kz, g] of [[-1, -1, 1.4], [-1, 0.3, 1], [1, 0.8, 1.6]]) kiste(x + kx * (b / 2 - 1.4), g / 2, z + kz * (t / 2 - 2), g, g, g, HOLZ);
-    const dach = { x, z, b, t, teile: [] };
-    kiste(x, hoch + 0.15, z, b + 0.3, 0.3, t + 0.3, "#6c737a", true, dach.teile);
-    aus.daecher.push(dach);
+    for (const seite of [-1, 1]) for (let u = -t / 2 + 3.4; u < t / 2 - 2; u += 4.6) glas(x, z, b, t, "x", seite, u, 4.1, 2.6, 1.2);
+    kiste(x, hoch + 0.15, z, b + 0.3, 0.3, t + 0.3, "#6c737a", true, deckel(x, z, b, t).teile);
+    raum(x, z, b, t, 1, "lager", [-1, 1].map(s => ({ z: z + s * (t / 2 - 0.2), b: 8, h: 4.8 })));
   }
 
   function parkhaus(mx, mz) {
