@@ -58,6 +58,7 @@ import { holeGelaende, holeKarte, sichereKarte as sichereWelt, kartenStaende } f
 import { erzeugeEinstellungen } from "./einstellungen.js";
 import { baueGewaesser, gewaesserTakt, tauchDunst } from "./gewaesserbild.js";
 import { ladeFundus } from "./assets/satz.js";
+import { baueStadt } from "./stadt.js";
 import { Behaelter, erzeugeInventarUi, hash53, neuerCode, registriere as registriereDinge } from "./inventar.js";
 import { erzeugeDingEditor } from "./dingeditor.js";
 
@@ -823,10 +824,12 @@ const pylonen = [];
 if (WELTDATEN) meerRand(WELTDATEN);
 baueWelt();
 const meer = WELTDATEN ? baueMeer({ RAPIER, world, scene: heimat, box: statischeBox, schild: textSprite, d: WELTDATEN, hafenName: tr("Hafen") }) : null;
+const STADTTEIL = baueStadt({ gruppe: heimat, world, RAPIER, schild: textSprite });
 if (WELTDATEN) himmel.setzeKarte(WELTDATEN, {
   inseln: alleInseln(WELTDATEN),
   flaechen: [
     [0, (WELT_N + WELT_S) / 2, WELT_X * 2, WELT_S - WELT_N, "#a9a79f"], [180, -620, 40, 1400, "#34373b"],
+    ...STADTTEIL.karte,
     ...Array.from({ length: LOT_ANZAHL }, (_, i) => [lotPos(i).x, lotPos(i).z, 12.4 * LOT_K, 12.4 * LOT_K, "#d6d1c7"]),
     ...lotIds().flatMap(i => { const p = hausPos(i); return [[p.x, p.z, 44, 60, "#74b35f"], [p.x, p.z, 16, 12, "#a4533d"]]; })
   ]
@@ -4616,6 +4619,26 @@ let wiederverbinden = 0;
 let gekickt = false;
 const andere = new Map();
 
+function rempler() {
+  const alle = [];
+  if (modus === "fahr" && meinFahrzeug) {
+    meinFahrzeug.bodies.forEach((k, i) => {
+      if (!k?.rb?.isValid()) return;
+      const { x: vx, z: vz } = k.rb.linvel();
+      if (Math.hypot(vx, vz) < 2.5) return;
+      for (let j = 0; j < k.rb.numColliders(); j++) {
+        const { x, y, z } = k.rb.collider(j).translation();
+        alle.push({ wer: `ich${i}.${j}`, x, y, z, vx, vz, r: 0.85 });
+      }
+    });
+  }
+  for (const r of andere.values()) {
+    if (r.m !== "fahr" || !r.grafik) continue;
+    r.grafik.groups.forEach((g, i) => alle.push({ wer: `${r.id}.${i}`, x: g.position.x, y: g.position.y, z: g.position.z, r: 1.3 }));
+  }
+  return alle;
+}
+
 let spielerListeKey = "";
 function zeigeSpielerZahl() {
   const el = document.getElementById("spielerZahl");
@@ -5683,6 +5706,10 @@ function schleife(zeit) {
   aktualisiereLichter();
   aktualisiereHimmel(dt);
   NAVI.takt(dt, !MENUE.offen() && !hausEditor?.aktiv() && !fightAktiv());
+  if (lage.welt === "erde" && !fightAktiv()) STADTTEIL.takt(dt, {
+    blick: fokus, tag: tagAnteil, stoesser: rempler,
+    beimTreffer: (p, wucht) => TON.effekt("landung", { abstand: camera.position.distanceTo(p.ort), staerke: Math.min(1, wucht / 20) })
+  });
   if (meer) meer.nachHimmel(camera, scene, lichtRichtung.clone().setY(Math.max(0.06, lichtRichtung.y)), Math.max(0.035, tagAnteil));
   gewaesserTakt(performance.now() / 1000);
   if (lage.welt === "erde" && !weltEditor?.aktiv()) tauchDunst(SEEN, camera, scene.fog);
