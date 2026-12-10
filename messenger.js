@@ -1,5 +1,6 @@
 import { el } from "./profil.js";
 import { raumName, raumTitel } from "./raeume.js";
+import { abzeichenLeiste, streakKarte } from "./abzeichen.js";
 
 const L = (de, en) => (window.WG ? WG.L(de, en) : de);
 
@@ -299,15 +300,28 @@ export function startMessenger({ konto, raum, wechseln }) {
         ladeChats();
       } catch (e) { meldung.hidden = false; meldung.textContent = fehlerText(e.code); }
     } });
+    const profilZeile = el("div", { class: "chatProfil", hidden: true });
     const zurueck = el("button", { type: "button", textContent: "‹ " + L("Zurück", "Back"), onclick: () => { aktiv = null; zeigeListe(); ladeChats().then(() => { if (ansicht === "liste") zeigeListe(); }); } });
-    inhalt.replaceChildren(zu(), el("div", { class: "chatKopf" }, zurueck, titel), el("div", { id: "chatVerlauf" }), meldung, form, zumSpielen);
+    inhalt.replaceChildren(zu(), el("div", { class: "chatKopf" }, zurueck, titel), profilZeile, el("div", { id: "chatVerlauf" }), meldung, form, zumSpielen);
     text.focus();
+    const profilLaden = async () => {
+      const gegen = gegenName();
+      if (!gegen) return;
+      try {
+        const p = await konto.anfrage("GET", `/users/${encodeURIComponent(gegen)}`);
+        const k = streakKarte(p.streak, { klein: true });
+        profilZeile.replaceChildren(...(k ? [k] : []), abzeichenLeiste(p.abzeichen));
+        profilZeile.hidden = !profilZeile.textContent && !k;
+      } catch {}
+    };
+    if (neuAn) profilLaden();
     if (aktiv) {
       try {
         const d = await api("GET", `/chats/${aktiv}/nachrichten?nach=0`);
         meineId = d.ich;
         titel.textContent = d.chat.gegenueber ? "@ " + (d.chat.besitzer === konto.benutzer() ? d.chat.gegenueber : d.chat.besitzer) : d.chat.titel;
         anhaengen(d.nachrichten);
+        profilLaden();
         await api("POST", `/chats/${aktiv}/gelesen`, {});
         ladeChats();
       } catch {}
