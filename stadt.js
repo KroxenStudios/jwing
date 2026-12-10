@@ -153,7 +153,7 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
       neueSicht.copy(kamera.quaternion);
       kamera.quaternion.slerpQuaternions(alteSicht, neueSicht, schwenk);
     },
-    takt(dt, { blick, tag, stoesser, beimTreffer }) {
+    takt(dt, { blick, tag, stoesser, beimTreffer, ego }) {
       zeit += dt;
       hier.copy(blick);
       hier.y -= boden;
@@ -171,7 +171,7 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
 
       const nah = Math.hypot(Math.max(0, Math.abs(hier.x - mitte.x) - STADT.breite / 2), Math.max(0, Math.abs(hier.z - mitte.z) - STADT.tiefe / 2));
       innen.takt(hier, tag, zeit);
-      lupfe(hier.y < 4 ? plan.haeuser.findIndex(h => Math.abs(hier.x - h.x) < h.b / 2 && Math.abs(hier.z - h.z) < h.t / 2) : -1);
+      lupfe(!ego && hier.y < 4 ? plan.haeuser.findIndex(h => Math.abs(hier.x - h.x) < h.b / 2 && Math.abs(hier.z - h.z) < h.t / 2) : -1);
       leben.visible = nah < 140;
       if (!leben.visible) return;
       const rempler = stoesser().map(s => ({ ...s, y: s.y - boden }));

@@ -5757,14 +5757,14 @@ function schleife(zeit) {
   }
   if (lage.welt === "erde" && modus === "fahr" && STADTTEIL.istDrin(fokus)) LAEDEN.begruessung();
   if (lage.welt === "erde" && !fightAktiv()) STADTTEIL.takt(dt, {
-    blick: fokus, tag: tagAnteil, stoesser: rempler,
+    blick: fokus, tag: tagAnteil, stoesser: rempler, ego: modus === "fahr" && ansicht === 2,
     beimTreffer: (p, wucht) => TON.effekt("landung", { abstand: camera.position.distanceTo(p.ort), staerke: Math.min(1, wucht / 20) })
   });
   if (meer) meer.nachHimmel(camera, scene, lichtRichtung.clone().setY(Math.max(0.06, lichtRichtung.y)), Math.max(0.035, tagAnteil));
   gewaesserTakt(performance.now() / 1000);
   if (lage.welt === "erde" && !weltEditor?.aktiv()) tauchDunst(SEEN, camera, scene.fog);
   const kameraRuhig = camera.position.clone();
-  if (lage.welt === "erde") STADTTEIL.rahme(camera, modus === "fahr" && fussRb && !ichSitz ? fussRb.translation() : null, dt);
+  if (lage.welt === "erde") STADTTEIL.rahme(camera, modus === "fahr" && fussRb && !ichSitz && ansicht !== 2 ? fussRb.translation() : null, dt);
   if (kameraRuck > 0.002) {
     camera.position.x += zuf(kameraRuck * 2);
     camera.position.y += zuf(kameraRuck * 2);
