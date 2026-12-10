@@ -3772,10 +3772,31 @@ function gesamtEingabe() {
   return mischeEingaben(eigene ? [eigene, ...fremde] : fremde);
 }
 
+const LENK_STUFEN = { direkt: 0, mittel: 4.5, hoch: 2.2 };
+let lenkTraegheit = "hoch";
+try { const s = localStorage.getItem("bastelkarre-lenktraegheit"); if (s in LENK_STUFEN) lenkTraegheit = s; } catch {}
+function setzeLenkTraegheit(stufe) {
+  if (!(stufe in LENK_STUFEN)) return;
+  lenkTraegheit = stufe;
+  try { localStorage.setItem("bastelkarre-lenktraegheit", stufe); } catch {}
+}
+const lenkSpur = { wert: 0, zeit: 0 };
+function traegeLenkung(ziel) {
+  const jetzt = performance.now() / 1000, luecke = jetzt - lenkSpur.zeit;
+  lenkSpur.zeit = jetzt;
+  const tempo = LENK_STUFEN[lenkTraegheit];
+  if (!tempo) return (lenkSpur.wert = ziel);
+  if (luecke > 0.5) lenkSpur.wert = 0;
+  const w = lenkSpur.wert;
+  const zurueck = ziel === 0 || Math.sign(ziel) !== Math.sign(w) && w !== 0;
+  const schritt = tempo * (zurueck ? 1.7 : 1) * Math.min(luecke, 0.1);
+  return (lenkSpur.wert = w + THREE.MathUtils.clamp(ziel - w, -schritt, schritt));
+}
+
 function eingabe() {
   const alle = new Set([...gedrueckt, ...touchGedrueckt, ...angetippt, ...richtEingabe]);
   const gas = (alle.has("w") ? 1 : 0) - (alle.has("s") ? 1 : 0) - (steuerKanaele.nick ? 0 : joyY);
-  const lenk = (alle.has("d") ? 1 : 0) - (alle.has("a") ? 1 : 0) + joyX;
+  const lenk = traegeLenkung(THREE.MathUtils.clamp((alle.has("d") ? 1 : 0) - (alle.has("a") ? 1 : 0) + joyX, -1, 1));
   const totzone = v => (Math.abs(v) < 0.12 ? 0 : (v - Math.sign(v) * 0.12) / 0.88);
   const achsen = {};
   if (steuerKanaele.nick) achsen.nick = totzone(joyY);
@@ -5886,6 +5907,7 @@ const EINSTELLUNGEN = erzeugeEinstellungen({
   ton: { stufe: () => TON.stufe(), setze: v => { TON.starte(); TON.setze(v); } },
   pvp: { an: () => pvpAn, schalte: schaltePvp },
   verbrauch: { an: () => verbrauchAn, schalte: schalteVerbrauch },
+  lenkung: { stufe: () => lenkTraegheit, setze: setzeLenkTraegheit },
   hilfe: () => HILFE.oeffne(),
   konto: () => $("#kontoBtn")?.click(),
   sprache: s => window.WG && WG.set(s)
