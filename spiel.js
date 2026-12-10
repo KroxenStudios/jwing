@@ -61,6 +61,7 @@ import { ladeFundus } from "./assets/satz.js";
 import { baueStadt } from "./stadt.js";
 import { ebneStadt } from "./stadtboden.js";
 import { erzeugeLaeden } from "./laden.js";
+import { erzeugeAufbrechen } from "./aufbrechen.js";
 import { Behaelter, erzeugeInventarUi, hash53, neuerCode, registriere as registriereDinge } from "./inventar.js";
 import { erzeugeDingEditor } from "./dingeditor.js";
 
@@ -224,7 +225,7 @@ const TEXTE = {
   "Offline – du kannst trotzdem bauen und fahren": "Offline – you can still build and drive",
   "frei": "free", "Aussteigen (X)": "Get out (X)", "Einsteigen (X)": "Get in (X)", "schwerelos": "weightless", "Weltraum": "space", "Mond": "Moon",
   "Losfahren": "Drive", "Zum Parkplatz": "To parking lot", "zurück": "back", "KAMERA": "CAMERA", "Gast": "Guest",
-  "Startbahn · 1,4 km": "Runway · 1.4 km", "Start: Parkplatz": "Start: parking lot", "Start: Hafen": "Start: harbour", "Start: Haus": "Start: house", "Haus bauen (Editor)": "Build a house (editor)", "Haus gewählt": "House chosen", "Inventar (I)": "Inventory (I)", "Abgeschlossen – dir fehlt der Hausschlüssel": "Locked – you need the house key", "Abgeschlossen – du brauchst den Autoschlüssel": "Locked – you need the car key", "Kein Autoschlüssel im Inventar: du stehst neben dem abgeschlossenen Fahrzeug": "No car key in your inventory: you stand next to the locked vehicle", "Hausschlüssel im Inventar": "House key in your inventory", "Ersatzschlüssel gemacht": "Spare key made", "Keine Antwort vom Server": "No answer from the server", "Hier wohnt gerade niemand": "Nobody lives here right now", "Truhe": "Chest", "Briefkasten": "Mailbox", "Tür schließen (E)": "Close door (E)", "Innentür öffnen (E)": "Open inner door (E)", "Tür aufschließen (E)": "Unlock door (E)", "Tür: abgeschlossen": "Door: locked", "Klappe öffnen / schließen (E)": "Open / close hatch (E)", "Truhe öffnen (E)": "Open chest (E)", "Briefkasten öffnen (E)": "Open mailbox (E)", "Inventar voll": "Inventory full", "→ Großer Parkplatz": "→ Big parking lot", "→ Zum Haus": "→ Back to the house", "→ Hafen": "→ Harbour", "→ Stadt": "→ Downtown", "Einkaufen (E)": "Shop (E)", "Dein Fahrzeug hat keinen Tank": "Your vehicle has no tank", "Vollgetankt": "Tank filled", "Gerade gibt es nichts zu reparieren": "Nothing to repair right now", "Fahrzeug repariert": "Vehicle repaired", "Hauptmenü": "Main menu", "Start: Flugplatz": "Start: airfield", "Öffnen / Schließen (E)": "Open / close (E)", "Hafen": "Harbour",
+  "Startbahn · 1,4 km": "Runway · 1.4 km", "Start: Parkplatz": "Start: parking lot", "Start: Hafen": "Start: harbour", "Start: Haus": "Start: house", "Haus bauen (Editor)": "Build a house (editor)", "Haus gewählt": "House chosen", "Inventar (I)": "Inventory (I)", "Abgeschlossen – dir fehlt der Hausschlüssel": "Locked – you need the house key", "Abgeschlossen – du brauchst den Autoschlüssel": "Locked – you need the car key", "Kein Autoschlüssel im Inventar: du stehst neben dem abgeschlossenen Fahrzeug": "No car key in your inventory: you stand next to the locked vehicle", "Hausschlüssel im Inventar": "House key in your inventory", "Ersatzschlüssel gemacht": "Spare key made", "Keine Antwort vom Server": "No answer from the server", "Hier wohnt gerade niemand": "Nobody lives here right now", "Truhe": "Chest", "Briefkasten": "Mailbox", "Tür schließen (E)": "Close door (E)", "Innentür öffnen (E)": "Open inner door (E)", "Tür aufschließen (E)": "Unlock door (E)", "Tür: abgeschlossen": "Door: locked", "Klappe öffnen / schließen (E)": "Open / close hatch (E)", "Truhe öffnen (E)": "Open chest (E)", "Briefkasten öffnen (E)": "Open mailbox (E)", "Inventar voll": "Inventory full", "→ Großer Parkplatz": "→ Big parking lot", "→ Zum Haus": "→ Back to the house", "→ Hafen": "→ Harbour", "→ Stadt": "→ Downtown", "Einkaufen (E)": "Shop (E)", "Das Schloss klemmt noch, kurz warten": "The lock is still jammed, wait a moment", "Dein Fahrzeug hat keinen Tank": "Your vehicle has no tank", "Vollgetankt": "Tank filled", "Gerade gibt es nichts zu reparieren": "Nothing to repair right now", "Fahrzeug repariert": "Vehicle repaired", "Hauptmenü": "Main menu", "Start: Flugplatz": "Start: airfield", "Öffnen / Schließen (E)": "Open / close (E)", "Hafen": "Harbour",
   "Weltrand: du tauchst auf der anderen Seite auf": "World edge: you reappear on the other side",
   "Kart": "Kart", "Dragster": "Dragster", "Einkaufswagen": "Shopping cart", "Geländewagen": "Off-roader",
   "Flugzeug": "Plane", "Kranwagen": "Crane truck", "Zugmaschine mit Anhänger": "Truck with trailer",
@@ -966,6 +967,28 @@ function kisteAnfrage(msg) {
   });
 }
 let werkstattOrt = null;
+const SCHLOSS = erzeugeAufbrechen({
+  klang: name => TON.effekt(name),
+  beiStart: () => { gedrueckt.clear(); touchGedrueckt.clear(); joyX = joyY = 0; },
+  beiEnde: () => { gedrueckt.clear(); touchGedrueckt.clear(); }
+});
+const STADT_HILFE = {
+  knacke(id, danach) {
+    if (SCHLOSS.aktiv()) return;
+    if (!SCHLOSS.start(id, ok => ok && danach())) {
+      TON.effekt("gesperrt");
+      meldung(tr("Das Schloss klemmt noch, kurz warten"));
+    }
+  },
+  versetze(ort, blickt) {
+    TON.effekt("tuer");
+    fussRb.setTranslation(ort, true);
+    fussRb.setLinvel({ x: 0, y: 0, z: 0 }, true);
+    fuss.yaw = blickt;
+  },
+  melde: (t, ms) => meldung(t, ms),
+  schon: id => LAEDEN.schonGeholt(id)
+};
 const LAEDEN = erzeugeLaeden({
   inv: INV,
   L: (de, en) => (window.WG ? WG.L(de, en) : de),
@@ -1035,6 +1058,8 @@ function interagiere() {
   if (!fussRb || ichSitz || fightAktiv()) return;
   const z = HAEUSER.naechstesZiel(fussRb.translation());
   if (!z) {
+    const dran = STADTTEIL.aktionBei(fussRb.translation());
+    if (dran) return dran.tu(STADT_HILFE);
     const theke = STADTTEIL.thekeBei(fussRb.translation());
     if (theke) LAEDEN.oeffne(theke.art);
     return;
@@ -5613,8 +5638,10 @@ function schleife(zeit) {
   {
     const nah = modus === "fahr" && fussRb && !ichSitz && !fightAktiv() ? HAEUSER.naechstesZiel(fussRb.translation()) : null;
     const theke = !nah && modus === "fahr" && fussRb && !ichSitz && !fightAktiv() ? STADTTEIL.thekeBei(fussRb.translation()) : null;
+    const dran = !nah && !theke && modus === "fahr" && fussRb && !ichSitz && !fightAktiv() ? STADTTEIL.aktionBei(fussRb.translation()) : null;
     if (!theke && LAEDEN.offen()) LAEDEN.zu();
-    if (hausKnopf.hidden === !!(nah || theke)) hausKnopf.hidden = !(nah || theke);
+    if (hausKnopf.hidden === !!(nah || theke || dran)) hausKnopf.hidden = !(nah || theke || dran);
+    if (dran && hausKnopf.dataset.t !== dran.text) { hausKnopf.dataset.t = dran.text; hausKnopf.textContent = dran.text; }
     if (theke && hausKnopf.dataset.t !== "laden") { hausKnopf.dataset.t = "laden"; hausKnopf.textContent = tr("Einkaufen (E)"); }
     if (nah) {
       const text = nah.art === "tuer" ? (nah.block.ziel ? "Tür schließen (E)" : nah.block.innen ? "Innentür öffnen (E)" : hatHausSchluessel(nah.lot) ? "Tür aufschließen (E)" : "Tür: abgeschlossen")
@@ -5757,7 +5784,7 @@ function schleife(zeit) {
   }
   if (lage.welt === "erde" && modus === "fahr" && STADTTEIL.istDrin(fokus)) LAEDEN.begruessung();
   if (lage.welt === "erde" && !fightAktiv()) STADTTEIL.takt(dt, {
-    blick: fokus, tag: tagAnteil, stoesser: rempler, ego: modus === "fahr" && ansicht === 2,
+    blick: fokus, tag: tagAnteil, stoesser: rempler, ego: modus === "fahr" && ansicht === 2, wer: modus === "fahr" && fussRb && !ichSitz ? fussRb.translation() : null,
     beimTreffer: (p, wucht) => TON.effekt("landung", { abstand: camera.position.distanceTo(p.ort), staerke: Math.min(1, wucht / 20) })
   });
   if (meer) meer.nachHimmel(camera, scene, lichtRichtung.clone().setY(Math.max(0.06, lichtRichtung.y)), Math.max(0.035, tagAnteil));

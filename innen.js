@@ -1,7 +1,9 @@
 import * as THREE from "three";
 import { moebliere } from "./moebel.js";
+import { istGeraeumig } from "./tasche.js";
 
-const REIN = 15, RAUS = 24;
+const REIN = 15, RAUS = 24, RIEGEL = 20;
+const PRIVAT = new Set(["wohnung", "buero"]);
 const KITTEL = ["#c0453d", "#2f6fa8", "#3c8a52", "#7a559c"];
 
 export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, figur }) {
@@ -12,16 +14,33 @@ export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, f
   const lage = new THREE.Matrix4(), ort = new THREE.Vector3(), mass = new THREE.Vector3(), gerade = new THREE.Quaternion(), ton = new THREE.Color();
 
   const vorhang = new THREE.InstancedMesh(wuerfel, schwarz, haeuser.length);
-  function haengen(nr, zu) {
-    const h = haeuser[nr];
-    vorhang.setMatrixAt(nr, lage.compose(ort.set(h.x, h.tuer.h / 2, h.z + h.vorne * (h.t / 2 - 0.12)), gerade, zu ? mass.set(h.tuer.b, h.tuer.h, 0.04) : mass.setScalar(0)));
-    vorhang.instanceMatrix.needsUpdate = true;
-  }
-  haeuser.forEach((_, nr) => haengen(nr, true));
-  vorhang.frustumCulled = false;
-  gruppe.add(vorhang);
+  const blatt = new THREE.InstancedMesh(wuerfel, new THREE.MeshStandardMaterial({ roughness: 0.7 }), haeuser.length);
+  const klinke = new THREE.InstancedMesh(wuerfel, gold, haeuser.length);
+  const geknackt = new Set(), riegel = new Map();
+  const abgeschlossen = nr => PRIVAT.has(haeuser[nr].art) && !geknackt.has(nr);
+  const geraeumig = nr => PRIVAT.has(haeuser[nr].art) && istGeraeumig(haeuser[nr]);
+  const verbaut = nr => abgeschlossen(nr) || geraeumig(nr);
+  const schwelle = h => h.z + h.vorne * (h.t / 2 - 0.1);
 
+  function leg(netz, nr, an, x, y, z, b, h, t) {
+    netz.setMatrixAt(nr, lage.compose(ort.set(x, y, z), gerade, an ? mass.set(b, h, t) : mass.setScalar(0)));
+    netz.instanceMatrix.needsUpdate = true;
+  }
   const bewohnt = new Map();
+  function haengen(nr) {
+    const h = haeuser[nr], zu = abgeschlossen(nr);
+    leg(blatt, nr, zu, h.x, h.tuer.h / 2, schwelle(h), h.tuer.b, h.tuer.h, 0.09);
+    leg(klinke, nr, zu, h.x + h.tuer.b * 0.32, 0.72, schwelle(h) + h.vorne * 0.07, 0.09, 0.09, 0.06);
+    leg(vorhang, nr, !zu && (geraeumig(nr) || !bewohnt.has(nr)), h.x, h.tuer.h / 2, schwelle(h), h.tuer.b, h.tuer.h, 0.04);
+  }
+  haeuser.forEach((h, nr) => {
+    blatt.setColorAt(nr, ton.set(["#7a4f30", "#5d3b28", "#34556b", "#7c3a34", "#3f5f45"][h.saat % 5]));
+    haengen(nr);
+  });
+  for (const n of [vorhang, blatt, klinke]) {
+    n.frustumCulled = false;
+    gruppe.add(n);
+  }
 
   function einziehen(nr) {
     const h = haeuser[nr];
@@ -52,7 +71,7 @@ export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, f
       gruppe.add(stueck);
     }
     bewohnt.set(nr, { netz, klumpen, wirt, stueck, theke });
-    haengen(nr, false);
+    haengen(nr);
   }
 
   function ausziehen(nr) {
@@ -67,7 +86,16 @@ export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, f
     if (stueck) gruppe.remove(stueck);
     for (const c of klumpen) world.removeCollider(c, false);
     bewohnt.delete(nr);
-    haengen(nr, true);
+    haengen(nr);
+  }
+
+  function verriegle(nr) {
+    const h = haeuser[nr];
+    riegel.set(nr, world.createCollider(RAPIER.ColliderDesc.cuboid(h.tuer.b / 2, h.tuer.h / 2, 0.08).setTranslation(h.x, boden + h.tuer.h / 2, schwelle(h))));
+  }
+  function entriegle(nr) {
+    world.removeCollider(riegel.get(nr), false);
+    riegel.delete(nr);
   }
 
   const abstand = (h, p) => Math.hypot(Math.max(0, Math.abs(p.x - h.x) - h.b / 2), Math.max(0, Math.abs(p.z - h.z) - h.t / 2), Math.max(0, p.y - 5));
@@ -79,12 +107,23 @@ export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, f
       for (const nr of bewohnt.keys()) if (abstand(haeuser[nr], blick) > RAUS) ausziehen(nr);
       let naechster = -1, nah = REIN;
       for (let nr = 0; nr < haeuser.length; nr++) {
-        if (bewohnt.has(nr)) continue;
         const d = abstand(haeuser[nr], blick);
-        if (d < nah) { nah = d; naechster = nr; }
+        if (d < RIEGEL && verbaut(nr) && !riegel.has(nr)) verriegle(nr);
+        if (d < nah && !bewohnt.has(nr) && !verbaut(nr)) { nah = d; naechster = nr; }
       }
+      for (const nr of riegel.keys()) if (!verbaut(nr) || abstand(haeuser[nr], blick) > RIEGEL + 8) entriegle(nr);
       if (naechster >= 0) einziehen(naechster);
       for (const b of bewohnt.values()) if (b.stueck) b.stueck.rotation.z = zeit * 2.4;
+    },
+    tuerBei(p) {
+      if (p.y > 1.6) return null;
+      const nr = haeuser.findIndex((h, i) => Math.abs(p.x - h.x) < h.tuer.b / 2 + 0.35 && Math.abs(p.z - (h.z + h.vorne * (h.t / 2 + 0.4))) < 0.65 && verbaut(i));
+      return nr < 0 ? null : { nr, haus: haeuser[nr], zu: abgeschlossen(nr) };
+    },
+    aufschliessen(nr) {
+      geknackt.add(nr);
+      if (!verbaut(nr) && riegel.has(nr)) entriegle(nr);
+      haengen(nr);
     },
     thekeBei(p) {
       for (const [nr, b] of bewohnt) {
