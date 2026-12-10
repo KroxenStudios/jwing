@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { STADT, STRASSE, SCHRITT_X, SCHRITT_Z } from "./stadtplan.js";
 
-const WAGEN = 250, SICHT = 190, WACH = 270, KOERPER = 12, SPUR = 1.65, ABBIEGEN = 4.4;
+const WAGEN = 340, SICHT = 190, WACH = 270, KOERPER = 12, SPUR = 1.65, ABBIEGEN = 4.4;
 const LACK = ["#d6463c", "#2f7fc1", "#e8e4dc", "#2b3038", "#e8b93a", "#3f9b5b", "#8f99a3", "#7a3f8f", "#e0752e"];
 const BAUARTEN = [
   { lang: 2.2, kabine: [0.98, 0.36, 1.05, 0.18], tempo: 6.5 },
