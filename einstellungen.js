@@ -6,7 +6,7 @@ const teil = (marke, inhalt = "", klasse = "") => {
   return k;
 };
 
-export function erzeugeEinstellungen({ ton, pvp, verbrauch, hilfe, konto, sprache, beimSchliessen }) {
+export function erzeugeEinstellungen({ ton, pvp, verbrauch, lenkung, hilfe, konto, sprache, beimSchliessen }) {
   const seite = teil("section", "", "einstSeite");
   seite.id = "einstellungen";
   seite.setAttribute("role", "dialog");
@@ -37,7 +37,9 @@ export function erzeugeEinstellungen({ ton, pvp, verbrauch, hilfe, konto, sprach
           ...[[1, L("An", "On")], [0.45, L("Leise", "Quiet")], [0, L("Aus", "Off")]].map(([wert, name]) => knopf(name, () => ton.setze(wert), ton.stufe() === wert)))),
       gruppe(L("Spiel", "Game"),
         zeile("PvP", L("Im Test-Modus: dein Fahrzeug nimmt Schaden und kann andere treffen, die PvP auch an haben. Keine Leben: ein direkter Treffer auf Sitz oder Figur und es ist vorbei.", "In test mode: your vehicle takes damage and can hit others who have PvP on too. No lives: one direct hit on seat or character ends it."), ...schalter(pvp.an(), pvp.schalte)),
-        zeile(L("Treibstoffverbrauch", "Fuel use"), L("Aus: der Tank bleibt voll.", "Off: the tank stays full."), ...schalter(verbrauch.an(), verbrauch.schalte))),
+        zeile(L("Treibstoffverbrauch", "Fuel use"), L("Aus: der Tank bleibt voll.", "Off: the tank stays full."), ...schalter(verbrauch.an(), verbrauch.schalte)),
+        zeile(L("Lenkträgheit", "Steering inertia"), L("Wie schnell die Räder einlenken. Hoch: A/D lenken sanft ein statt sofort voll.", "How fast the wheels turn in. High: A/D steer in smoothly instead of snapping to full lock."),
+          ...[["hoch", L("Hoch", "High")], ["mittel", L("Mittel", "Medium")], ["direkt", L("Direkt", "Direct")]].map(([wert, name]) => knopf(name, () => lenkung.setze(wert), lenkung.stufe() === wert)))),
       gruppe(L("Spielhilfe", "Help"),
         zeile(L("Kurz erklärt", "Quick guide"), L("Passend zu deinem Gerät und dem, was du gebaut hast.", "Matched to your device and what you built."), knopf(L("Öffnen", "Open"), hilfe), verweis)),
       gruppe(L("Allgemein", "General"),
