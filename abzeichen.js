@@ -13,6 +13,48 @@ const SORTEN = {
   }
 };
 
+const knoten = (tag, text = "", klasse = "") => Object.assign(document.createElement(tag), { textContent: text, className: klasse });
+const tagText = ms => new Date(ms).toLocaleDateString(window.WG?.lang === "en" ? "en-GB" : "de-DE", { day: "numeric", month: "long", year: "numeric" });
+const wann = ({ seit, genau }) => genau
+  ? L(`Erreicht am ${tagText(seit)}`, `Earned on ${tagText(seit)}`)
+  : L(`Mindestens seit ${tagText(seit)}`, `Since ${tagText(seit)} or earlier`);
+
+const ZUSATZ = {
+  beliebt: n => L(`Bestes Fahrzeug: ${n} Downloads`, `Best vehicle: ${n} downloads`),
+  werber: n => n === 1 ? L("1 Spieler dazugeholt", "Brought in 1 player") : L(`${n} Spieler dazugeholt`, `Brought in ${n} players`),
+  serie: n => L(`Längste Serie: ${n} Tage`, `Longest streak: ${n} days`)
+};
+
+function stufenListe(marke) {
+  const liste = knoten("ul", "", "abzeichenStufen");
+  for (const [schluessel, [tage, de, en, farbe]] of Object.entries(SERIE)) {
+    const da = marke.verlauf?.find(v => v.stufe === schluessel);
+    const zeile = knoten("li", "", da ? "da" : "");
+    zeile.style.setProperty("--farbe", farbe);
+    const rechts = da ? tagText(da.seit) : L("noch offen", "not yet");
+    zeile.append(knoten("b", `${L(de, en)} · ${tage}`), knoten("span", rechts));
+    liste.append(zeile);
+  }
+  return liste;
+}
+
+function zeigeEinzeln(marke, [farbe, text, warum]) {
+  const fenster = knoten("dialog", "", "abzeichenFenster");
+  fenster.style.setProperty("--farbe", farbe);
+  const zu = knoten("button", "✕");
+  zu.type = "button";
+  zu.ariaLabel = L("Schließen", "Close");
+  zu.onclick = () => fenster.close();
+  fenster.append(zu, knoten("h3", text), knoten("p", warum));
+  if (marke.seit) fenster.append(knoten("p", wann(marke), "abzeichenWann"));
+  if (marke.wert && ZUSATZ[marke.id]) fenster.append(knoten("p", ZUSATZ[marke.id](marke.wert)));
+  if (marke.verlauf) fenster.append(stufenListe(marke));
+  fenster.addEventListener("click", e => { if (e.target === fenster) fenster.close(); });
+  fenster.addEventListener("close", () => fenster.remove());
+  document.body.append(fenster);
+  fenster.showModal();
+}
+
 export function abzeichenLeiste(liste, { gross = false } = {}) {
   const reihe = document.createElement("div");
   reihe.className = "abzeichenReihe" + (gross ? " gross" : "");
@@ -22,8 +64,12 @@ export function abzeichenLeiste(liste, { gross = false } = {}) {
     if (!sorte) continue;
     const [farbe, text, warum] = sorte(marke.stufe);
     const s = document.createElement("span");
-    s.title = warum;
+    s.title = L("Antippen für Details", "Tap for details");
     s.tabIndex = 0;
+    s.setAttribute("role", "button");
+    const auf = () => zeigeEinzeln(marke, [farbe, text, warum]);
+    s.onclick = auf;
+    s.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); auf(); } };
     if (gross) {
       s.className = "abzeichenKachel";
       s.style.setProperty("--farbe", farbe);
@@ -36,7 +82,7 @@ export function abzeichenLeiste(liste, { gross = false } = {}) {
       continue;
     }
     s.textContent = text;
-    s.style.cssText = `border:1px solid ${farbe};color:${farbe};background:rgba(12,16,24,.72);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;letter-spacing:.02em`;
+    s.style.cssText = `border:1px solid ${farbe};color:${farbe};background:rgba(12,16,24,.72);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;letter-spacing:.02em;cursor:pointer`;
     reihe.append(s);
   }
   reihe.hidden = !reihe.childElementCount;
