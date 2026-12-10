@@ -4,6 +4,7 @@ import { zufahrt, VORPLATZ } from "./stadtboden.js";
 import { erzeugePassanten } from "./passanten.js";
 import { erzeugeVerkehr } from "./verkehr.js";
 import { erzeugeInnen } from "./innen.js";
+import { erzeugeTaschen } from "./tasche.js";
 import { spiegelBild } from "./spiegel.js";
 
 const NAMEN = { laden: ["Laden", "Shop"], kiosk: ["Kiosk", "Kiosk"], cafe: ["Café", "Café"], baecker: ["Bäckerei", "Bakery"], werkstatt: ["Werkstatt", "Garage"] };
@@ -106,11 +107,13 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
   }
   const tor = schild(L("Stadt", "Downtown"), { skala: 7, bg: "rgba(20,60,160,0.92)" });
   tor.position.set(STADT.x0 - 6, 6, STADT.zufahrtZ);
+  tor.material.depthTest = true;
   wurzel.add(tor);
 
   const leben = new THREE.Group();
   wurzel.add(leben);
   const innen = erzeugeInnen({ gruppe: wurzel, world, RAPIER, haeuser: plan.haeuser, wuerfel, boden, figur });
+  const taschen = erzeugeTaschen({ gruppe: wurzel, world, RAPIER, wuerfel, boden });
   const passanten = erzeugePassanten({ gruppe: leben, bloecke: plan.bloecke });
   const verkehr = erzeugeVerkehr({ gruppe: leben, world, RAPIER, boden });
 
@@ -139,21 +142,49 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
       ...plan.bloecke.map(b => [b.x, b.z, b.b, b.t, "#c3b29a"])
     ],
     thekeBei: p => innen.thekeBei(lokal(p)),
-    greifMuenze: (p, schon) => innen.greifMuenze(lokal(p), schon),
+    greifMuenze(p, schon) {
+      const hierDrin = taschen.greifMuenze(lokal(p));
+      return hierDrin >= 0 ? hierDrin : innen.greifMuenze(lokal(p), schon);
+    },
+    aktionBei(p) {
+      const l = lokal(p);
+      if (taschen.aktiv()) {
+        if (!taschen.amAusgang(l)) return null;
+        return {
+          text: L("Haus verlassen (E)", "Leave house (E)"),
+          tu({ versetze }) {
+            const h = taschen.haus();
+            versetze({ x: h.x, y: boden + 0.5, z: h.z + h.vorne * (h.t / 2 + 0.7) }, h.vorne > 0 ? Math.PI : 0);
+            taschen.schliesse();
+          }
+        };
+      }
+      const tuer = innen.tuerBei(l);
+      if (!tuer) return null;
+      if (tuer.zu) return { text: L("Tür aufbrechen (E)", "Break door open (E)"), tu: ({ knacke }) => knacke(`stadt${tuer.nr}`, () => innen.aufschliessen(tuer.nr)) };
+      return {
+        text: L("Eintreten (E)", "Go inside (E)"),
+        tu({ versetze, melde, schon }) {
+          const ziel = taschen.oeffne(tuer.haus, tuer.nr, schon);
+          versetze({ x: ziel.x, y: boden + ziel.y + 0.5, z: ziel.z }, 0);
+          if (ziel.zimmer >= 12) melde(L("Moment … das war von aussen doch viel kleiner", "Wait … this looked much smaller from outside"), 4500);
+        }
+      };
+    },
     istDrin: p => p.x > STADT.x0 && p.x < STADT.x0 + STADT.breite && p.z > STADT.z0 && p.z < STADT.z0 + STADT.tiefe,
     rahme(kamera, wer, dt) {
-      schwenk += ((wer && drinnen >= 0 ? 1 : 0) - schwenk) * Math.min(1, dt * 5);
+      schwenk += ((wer && (drinnen >= 0 || taschen.aktiv()) ? 1 : 0) - schwenk) * Math.min(1, dt * 5);
       if (!wer || schwenk < 0.01) return;
       const dx = kamera.position.x - wer.x, dz = kamera.position.z - wer.z;
       const naeher = Math.min(1, 2 / (Math.hypot(dx, dz) || 1));
-      wunschOrt.set(wer.x + dx * naeher, boden + 4.8, wer.z + dz * naeher);
+      wunschOrt.set(wer.x + dx * naeher, wer.y + 4.3, wer.z + dz * naeher);
       alteSicht.copy(kamera.quaternion);
       kamera.position.lerp(wunschOrt, schwenk);
       kamera.lookAt(ziel.set(wer.x, wer.y, wer.z));
       neueSicht.copy(kamera.quaternion);
       kamera.quaternion.slerpQuaternions(alteSicht, neueSicht, schwenk);
     },
-    takt(dt, { blick, tag, stoesser, beimTreffer, ego }) {
+    takt(dt, { blick, tag, stoesser, beimTreffer, ego, wer }) {
       zeit += dt;
       hier.copy(blick);
       hier.y -= boden;
@@ -171,6 +202,7 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
 
       const nah = Math.hypot(Math.max(0, Math.abs(hier.x - mitte.x) - STADT.breite / 2), Math.max(0, Math.abs(hier.z - mitte.z) - STADT.tiefe / 2));
       innen.takt(hier, tag, zeit);
+      if (taschen.aktiv()) taschen.takt(wer ? lokal(wer) : { x: 0, y: -999, z: 0 }, ego, zeit);
       lupfe(!ego && hier.y < 4 ? plan.haeuser.findIndex(h => Math.abs(hier.x - h.x) < h.b / 2 && Math.abs(hier.z - h.z) < h.t / 2) : -1);
       leben.visible = nah < 140;
       if (!leben.visible) return;
