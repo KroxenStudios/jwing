@@ -1,6 +1,7 @@
 import { Konto } from "./accounts.js";
 import { einladungsLink } from "./werbung.js";
 import { PAKET_TEILE, TEILE } from "./bau.js";
+import { WOHNUNGEN } from "./wohnungen.js";
 
 const L = (de, en) => (window.WG ? WG.L(de, en) : de);
 const EN = () => !!window.WG && WG.lang === "en";
@@ -65,16 +66,31 @@ async function einloesen(feld, knopf) {
   }
 }
 
-async function kaufen(p) {
+async function kaufen(p, bleibe = false) {
   if (!confirm(L(`„${p.name[0]}“ für ${zahl(p.price)} Coins kaufen?`, `Buy "${p.name[1]}" for ${zahl(p.price)} coins?`))) return;
   try {
     await Konto.anfrage("POST", "/shop/buy", { pack: p.id });
-    meldungText = L("Gekauft. Das Paket ist freigeschaltet.", "Purchased. The pack is unlocked.");
+    meldungText = bleibe ? L("Gehört dir. Mit „Hinbringen“ stehst du direkt vor der Tür.", "It is yours. “Take me there” puts you right at the door.") : L("Gekauft. Das Paket ist freigeschaltet.", "Purchased. The pack is unlocked.");
     meldungArt = "ok";
     await lade();
   } catch (e) {
-    melde(Konto.fehlerText(e.message), "fehler");
+    melde(bleibe && e.message === "nicht_gefunden" ? L("Wohnungen sind auf dem Server noch nicht freigeschaltet.", "Homes are not enabled on the server yet.") : Konto.fehlerText(e.message), "fehler");
   }
+}
+
+function bleiben() {
+  const liste = el("div", { class: "shopPakete" });
+  const besitz = new Set(daten.owned || []);
+  for (const w of WOHNUNGEN) {
+    const meins = besitz.has(w.id) || Konto.istAdmin(), genug = daten.coins >= w.preis;
+    const hin = el("button", { type: "button", class: "shopVorschau", textContent: L("Hinbringen", "Take me there"), onclick: () => { dialog.close(); window.dispatchEvent(new CustomEvent("krox-wohnung", { detail: { id: w.id } })); } });
+    liste.append(el("div", { class: "shopPaket" + (meins ? " besitz" : "") },
+      el("div", {}, el("b", { textContent: w.name[EN() ? 1 : 0] }), el("br"), el("small", { textContent: w.text[EN() ? 1 : 0] }), el("br"), hin),
+      meins
+        ? el("span", { class: "preis", textContent: L("gehört dir", "yours") })
+        : el("button", { type: "button", disabled: !genug, title: genug ? "" : L("Nicht genug Coins", "Not enough coins"), textContent: `${zahl(w.preis)} ● ${L("Kaufen", "Buy")}`, onclick: () => kaufen({ id: w.id, name: w.name, price: w.preis }, true) })));
+  }
+  return liste;
 }
 
 const TEIL_EN = { turbo: "Turbocharger", lader: "Supercharger", nox: "NOx bottle", sensormodul: "Sensor module", lidar: "Lidar dome", radar: "Tracking radar", gyro: "Gyro sphere", hoehe: "Radar altimeter", kraft: "G-force crystal",
@@ -260,6 +276,7 @@ function zeige() {
   const knopf = el("button", { type: "submit", textContent: L("Einlösen", "Redeem") });
   inhalt.append(
     el("h3", { textContent: L("Pakete", "Packs") }), pakete(),
+    el("h3", { textContent: L("Wohnungen", "Homes") }), bleiben(),
     ...(daten.dauer ? [el("h3", { id: "shopMiete", textContent: L("Miete", "Rental") }), dauerobjekt()] : []),
     el("div", { class: "shopKarte" },
       el("h3", { textContent: L("Geschenkcode einlösen", "Redeem gift code") }),

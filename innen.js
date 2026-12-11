@@ -123,7 +123,12 @@ export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, f
       stueck.rotation.x = Math.PI / 2;
       gruppe.add(stueck);
     }
-    const fenster = waende.map(w => ausblick.wandAuf({ ...w, eltern: gruppe, versatz: { x: 0, y: 0, z: 0 }, schnitt: 0.62 }));
+    const scheiben = waende.flatMap(w => w.scheiben.map(g => ({ ...g, quer: !!w.aussen.x })));
+    const fenster = scheiben.length ? [ausblick.raum({
+      eltern: gruppe, scheiben, haus: nr, ohne: [netz, wirt, stueck, vorhang, blatt, klinke],
+      halb: { x: h.b / 2, z: h.t / 2 }, mitte: { x: h.x, y: boden + 1.2, z: h.z },
+      weit: Math.hypot(h.b, h.t) / 2 + 22, schaerfe: 384
+    })] : [];
     bewohnt.set(nr, { netz, klumpen, wirt, stueck, theke, fenster });
     haengen(nr);
   }
