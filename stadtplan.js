@@ -60,12 +60,14 @@ export function planeStadt(saat = 20261210) {
   let kachel = kacheln[0];
   const kiste = (x, y, z, b, h, t, farbe, extra) => {
     const k = { x, y, z, b, h, t, farbe, ...extra };
+    if (mantel >= 0) k.mantel = mantel;
     kachel.kisten.push(k);
     return k;
   };
   const fest = { fest: true };
+  let mantel = -1;
   let lichter = 0.5;
-  const scheibe = (x, y, z, b, h, t, haus) => kachel.glas.push({ x, y, z, b, h, t, an: zufall() < lichter, haus });
+  const scheibe = (x, y, z, b, h, t, haus) => kachel.glas.push({ x, y, z, b, h, t, an: zufall() < lichter, haus, ...(mantel >= 0 ? { mantel } : {}) });
 
   function wand(h, achse, seite, loch) {
     const dick = 0.2;
@@ -97,8 +99,8 @@ export function planeStadt(saat = 20261210) {
     for (let n = 0; n < wie; n++) {
       const u = ab + breit * (n + 0.5), licht = breit - 0.34;
       const px = quer ? h.x + u : h.x + seite * (h.b / 2 - 0.1), pz = quer ? h.z + seite * (h.t / 2 - 0.1) : h.z + u;
-      kachel.sockel.push({ x: px, y: 0.94, z: pz, b: quer ? licht + 0.14 : 0.23, h: 1.52, t: quer ? 0.23 : licht + 0.14, farbe: RAHMEN });
-      kachel.sockelglas.push({ x: px, y: 0.94, z: pz, b: quer ? licht : 0.27, h: 1.38, t: quer ? 0.27 : licht, an: zufall() < lichter });
+      kachel.sockel.push({ x: px, y: 0.94, z: pz, b: quer ? licht + 0.14 : 0.23, h: 1.52, t: quer ? 0.23 : licht + 0.14, farbe: RAHMEN, mantel });
+      kachel.sockelglas.push({ x: px, y: 0.94, z: pz, b: quer ? licht : 0.27, h: 1.38, t: quer ? 0.27 : licht, an: zufall() < lichter, mantel });
     }
   }
   function glasfront(h, rest) {
@@ -140,6 +142,7 @@ export function planeStadt(saat = 20261210) {
     haeuser.push(h);
     lichter = zone === "arm" ? 0.14 : zone === "mitte" ? 0.62 : 0.5;
 
+    mantel = nr;
     wand(h, "z", vorne, tuer);
     wand(h, "z", -vorne);
     wand(h, "x", -1);
@@ -154,6 +157,7 @@ export function planeStadt(saat = 20261210) {
       for (const s of aussen) ladenfenster(h, "x", s, 0, 1.05, Math.min(2.4, t * 0.34), 0.75);
       ladenfenster(h, "z", -vorne, b * 0.2, 1.1, 1.1, 0.7);
     }
+    mantel = -1;
 
     if (hochbau) turm(h, nr, stockwerke, riese);
     else aufbau(h, nr, stockwerke, aussen, stadtNah);
