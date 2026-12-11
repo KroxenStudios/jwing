@@ -6,7 +6,7 @@ const REIN = 15, RAUS = 24, RIEGEL = 20;
 const PRIVAT = new Set(["wohnung", "buero"]);
 const KITTEL = ["#c0453d", "#2f6fa8", "#3c8a52", "#7a559c"];
 
-export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, figur }) {
+export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, figur, ausblick }) {
   const stoff = new THREE.MeshStandardMaterial({ roughness: 0.85, emissive: "#ffcf8a", emissiveIntensity: 0 });
   const gold = new THREE.MeshStandardMaterial({ color: "#f2d230", metalness: 0.7, roughness: 0.3, emissive: "#6b5500" });
   const taler = new THREE.CylinderGeometry(0.14, 0.14, 0.04, 16);
@@ -62,12 +62,41 @@ export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, f
     gruppe.add(n);
   }
 
+  function guckloecher(h) {
+    const rahmen = [], waende = [];
+    const seiten = [{ x: -1, z: 0, lang: h.t }, { x: 1, z: 0, lang: h.t }, { x: 0, z: -h.vorne, lang: h.b }, { x: 0, z: h.vorne, lang: h.b }];
+    for (const s of seiten) {
+      const strasse = s.z === h.vorne;
+      const halb = (s.x ? h.b : h.t) / 2;
+      const neben = (h.b - h.tuer.b) / 2;
+      const breit = strasse ? Math.min(2.2, neben - 0.55) : Math.min(2.4, s.lang * 0.42);
+      if (breit < 0.7) continue;
+      const lagen = strasse ? [-1, 1].map(k => k * (h.tuer.b + neben) / 2) : [0];
+      const scheiben = lagen.map(u => ({
+        x: s.x ? h.x + s.x * (halb - 0.215) : h.x + u, y: 1.12,
+        z: s.x ? h.z + u : h.z + s.z * (halb - 0.215), b: breit, h: 0.82
+      }));
+      for (const g of scheiben) {
+        const holz = (y, hoch, lang, u = 0) => rahmen.push({ x: g.x + (s.x ? 0 : u), y, z: g.z + (s.x ? u : 0), b: s.x ? 0.05 : lang, h: hoch, t: s.x ? lang : 0.05, farbe: "#e6dfce" });
+        for (const k of [-1, 1]) {
+          holz(g.y + k * 0.44, 0.07, breit + 0.14);
+          holz(g.y, 0.88, 0.07, k * (breit / 2 + 0.035));
+        }
+        holz(g.y, 0.82, 0.04);
+      }
+      waende.push({ scheiben, aussen: s, anker: { x: scheiben[0].x, y: boden + 1.12, z: scheiben[0].z } });
+    }
+    return { rahmen, waende };
+  }
+
   function einziehen(nr) {
     const h = haeuser[nr];
     const { teile: roh, theke, muenze } = moebliere(h);
     const stufen = hatTreppe(nr) ? treppe(h) : null;
     const teile = stufen ? roh.filter(q => Math.abs(q.x - stufen.x) > 0.55 + q.b / 2 || Math.abs(q.z - stufen.z) > 0.6 + q.t / 2) : roh;
     if (stufen) teile.push(...(h.etagen >= LIFT_AB ? liftTuer(h, stufen) : treppenlauf(h, stufen)));
+    const { rahmen, waende } = guckloecher(h);
+    teile.push(...rahmen);
     if (h.zone === "arm") for (const q of teile) q.farbe = schaebig(q.farbe);
     const netz = new THREE.InstancedMesh(wuerfel, stoff, teile.length);
     const klumpen = [];
@@ -94,12 +123,14 @@ export function erzeugeInnen({ gruppe, world, RAPIER, haeuser, wuerfel, boden, f
       stueck.rotation.x = Math.PI / 2;
       gruppe.add(stueck);
     }
-    bewohnt.set(nr, { netz, klumpen, wirt, stueck, theke });
+    const fenster = waende.map(w => ausblick.wandAuf({ ...w, eltern: gruppe, versatz: { x: 0, y: 0, z: 0 }, schnitt: 0.62 }));
+    bewohnt.set(nr, { netz, klumpen, wirt, stueck, theke, fenster });
     haengen(nr);
   }
 
   function ausziehen(nr) {
-    const { netz, klumpen, wirt, stueck } = bewohnt.get(nr);
+    const { netz, klumpen, wirt, stueck, fenster } = bewohnt.get(nr);
+    fenster.forEach(weg => weg());
     gruppe.remove(netz);
     netz.dispose();
     if (wirt) {

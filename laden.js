@@ -16,6 +16,7 @@ const WIRKUNG = {
   limo: { tempo: 1.3, sprung: 1.15, s: 60, text: ["Erfrischt: schneller und höher", "Refreshed: faster and higher"] }
 };
 const TASCHENGELD = 30;
+const RADPREIS = [70, 85, 100];
 const VIERTEL = {
   arm: ["Hinterhöfe: wenig zu holen, klapprige Schlösser", "The backyards: slim pickings, rickety locks"],
   vorstadt: ["Vorstadt", "Suburbs"],
@@ -31,7 +32,7 @@ export function erzeugeLaeden({ inv, L, meldung, ton, tanken, reparieren }) {
   const kaufbar = new Map();
   for (const { ware } of Object.values(SORTIMENT)) for (const [id, preis] of ware) kaufbar.set(id, Math.min(preis, kaufbar.get(id) ?? preis));
   const laufend = [];
-  let offen = null, gegend = null;
+  let offen = null, gegend = null, filiale = 0;
 
   const fenster = document.createElement("div");
   fenster.id = "ladenFenster";
@@ -68,6 +69,38 @@ export function erzeugeLaeden({ inv, L, meldung, ton, tanken, reparieren }) {
     ton("truhe");
     zeichne();
   }
+  function radRegal() {
+    const preis = RADPREIS[filiale % RADPREIS.length];
+    const hat = Konto.angemeldet() && Konto.hatPaket("raeder");
+    const titel = document.createElement("h4");
+    titel.textContent = L("Radsätze & Felgen (echte Coins)", "Wheel sets & rims (real coins)");
+    const text = document.createElement("span");
+    text.textContent = preis < 100
+      ? L(`Hier ${100 - preis} billiger als im Shop`, `${100 - preis} cheaper here than in the shop`)
+      : L("Racing, alt, nackte Felge, Designer", "Racing, old, bare rim, designer");
+    const kauf = hat
+      ? knopf(L("gehört dir", "owned"), null, true)
+      : knopf(`${preis} Coins`, () => holeRaeder(preis));
+    return [titel, block("ladenZeile", text, kauf)];
+  }
+
+  async function holeRaeder(preis) {
+    if (!Konto.angemeldet()) {
+      meldung(L("Zum Kaufen brauchst du ein Konto", "You need an account to buy"));
+      return Konto.oeffneKonto();
+    }
+    if (!confirm(L(`Radsatz-Paket für ${preis} Coins kaufen?`, `Buy the wheel set pack for ${preis} coins?`))) return;
+    try {
+      const r = await Konto.anfrage("POST", "/shop/buy", { pack: "raeder", laden: filiale });
+      Konto.standSetzen({ coins: r.coins, owned: [...Konto.stand.owned, "raeder"] });
+      ton("truhe");
+      meldung(L("Gekauft. Im Baumodus ein Rad anklicken.", "Bought. Click a wheel in build mode."), 5000);
+      zeichne();
+    } catch (e) {
+      meldung(Konto.fehlerText(e.message));
+    }
+  }
+
   function verkaufe(i, erloes) {
     const geklappt = umsatz(b => b.nimm(i, 1) && !b.gib({ id: "muenze", n: erloes }));
     if (!geklappt) return meldung(L("Inventar voll", "Inventory full"));
@@ -101,7 +134,7 @@ export function erzeugeLaeden({ inv, L, meldung, ton, tanken, reparieren }) {
     });
     const unter = document.createElement("h4");
     unter.textContent = L("Verkaufen", "Sell");
-    fenster.replaceChildren(block("ladenKarte", block("ladenMarkise"), block("ladenKopf", kopf, stand, knopf("×", zu)), hinweis, ...regal, ...(meins.length ? [unter, ...meins] : [])));
+    fenster.replaceChildren(block("ladenKarte", block("ladenMarkise"), block("ladenKopf", kopf, stand, knopf("×", zu)), hinweis, ...regal, ...(offen === "werkstatt" ? radRegal() : []), ...(meins.length ? [unter, ...meins] : [])));
   }
 
   function zu() {
@@ -144,9 +177,10 @@ export function erzeugeLaeden({ inv, L, meldung, ton, tanken, reparieren }) {
   return {
     zu,
     offen: () => !!offen,
-    oeffne(art) {
+    oeffne(art, nr = 0) {
       if (!SORTIMENT[art]) return;
       offen = art;
+      filiale = nr;
       fenster.hidden = false;
       zeichne();
     },
