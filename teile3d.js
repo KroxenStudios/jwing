@@ -3,6 +3,7 @@ import { ConvexGeometry } from "three/addons/geometries/ConvexGeometry.js";
 import {
   TEILE, ORIENT, ZELLE, analysiere, zellMitte, radRadius
 } from "./bau.js";
+import { radBild } from "./felgenbild.js";
 
 const mats = new Map();
 export function mat(color, extra = {}) {
@@ -14,7 +15,6 @@ export function mat(color, extra = {}) {
 }
 
 const DUNKEL = "#2a2d33";
-const REIFEN = "#1b1d21";
 const CHROM = { color: "#c9ced6", metalness: 0.1, roughness: 0.7 };
 
 export function orientQuat(o) {
@@ -141,6 +141,9 @@ export function teilModell(p, nb = null) {
       break;
     case "halb":
       g.add(box(ZELLE - 0.004, S - 0.004, ZELLE - 0.004, farbe, 0, -S / 2));
+      break;
+    case "viertel":
+      g.add(box(ZELLE - 0.004, ZELLE / 4 - 0.004, ZELLE - 0.004, farbe, 0, -ZELLE * 3 / 8));
       break;
     case "keil":
       g.add(new THREE.Mesh(keilGeo(), farbe));
@@ -713,8 +716,7 @@ export function teilModell(p, nb = null) {
       const spin = new THREE.Group();
       orient.add(spin);
       orient.add(zyl(0.04, 0.04, 0.16, mat("#9aa0a8", CHROM), 0, -0.17));
-      spin.add(zyl(r, r, 0.2, mat(REIFEN, { roughness: 0.95 }), 0, 0, 0, 28));
-      spin.add(zyl(r * 0.62, r * 0.62, 0.205, farbe, 0, 0, 0, 24));
+      spin.add(radBild(p));
       const lenk = new THREE.Group();
       lenk.add(orient);
       g.add(lenk);
