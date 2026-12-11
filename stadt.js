@@ -17,6 +17,10 @@ const L = (de, en) => (window.WG ? WG.L(de, en) : de);
 const FEST_AB = 55, FEST_WEG = 85, FEIN = 230;
 const SICHERUNG = { arm: "leicht", vorstadt: "normal", mitte: "hart" };
 const KARTENTON = { arm: "#8f8067", vorstadt: "#c3b29a", mitte: "#8fa6c4" };
+const DACHTON = { arm: "#6a5c49", vorstadt: "#9a8670", mitte: "#5b6f88" };
+const MARKE = {
+  werkstatt: ["W", "#d8453f"], baecker: ["B", "#e8b45c", "#3a2608"], cafe: ["C", "#8a5a3c"], laden: ["L", "#3f7be0"], kiosk: ["K", "#2a9d8f"]
+};
 
 export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
   const plan = planeStadt();
@@ -146,6 +150,7 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
   const aufzug = erzeugeAufzug();
   const immobilien = erzeugeImmobilien({ haeuser: plan.haeuser, gruppe: wurzel, schild, boden, taschen });
 
+  const kartenHaeuser = plan.haeuser.map(h => [h.x, h.z, h.b, h.t, MARKE[h.art]?.[1] || DACHTON[h.zone]]);
   const hier = new THREE.Vector3();
   const lokal = p => ({ x: p.x, y: p.y - boden, z: p.z });
   const offeneStiegen = new Set();
@@ -218,6 +223,18 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
       ...(weg ? [[(weg.ab + weg.bis) / 2, weg.z, weg.bis - weg.ab, 8, "#4b4f55"]] : []),
       ...plan.bloecke.map(b => [b.x, b.z, b.b, b.t, KARTENTON[b.zone]])
     ],
+    kartenOrte() {
+      const rang = Object.keys(MARKE);
+      const marken = plan.haeuser.filter(h => MARKE[h.art]).sort((a, c) => rang.indexOf(a.art) - rang.indexOf(c.art)).map(h => {
+        const m = MARKE[h.art];
+        return { x: h.x, z: h.z, zeichen: m[0], farbe: m[1], tinte: m[2], name: L(...NAMEN[h.art]) };
+      });
+      for (const { w, h } of immobilien.orte) {
+        const meins = immobilien.meins(w);
+        marken.unshift({ x: h.x, z: h.z, wichtig: true, zeichen: meins ? "H" : "$", wohnen: true, farbe: meins ? "#2fae5f" : "#c9a227", tinte: "#1d1503", name: meins ? `${L(...w.name)} (${L("deins", "yours")})` : `${L(...w.name)} · ${w.preis} Coins` });
+      }
+      return { haeuser: kartenHaeuser, marken };
+    },
     thekeBei: p => innen.thekeBei(lokal(p)),
     vorDerWohnung: id => immobilien.vorDerTuer(id),
     greifMuenze(p, schon) {

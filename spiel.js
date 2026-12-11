@@ -227,7 +227,7 @@ const TEXTE = {
   "Offline – du kannst trotzdem bauen und fahren": "Offline – you can still build and drive",
   "frei": "free", "Aussteigen (X)": "Get out (X)", "Einsteigen (X)": "Get in (X)", "schwerelos": "weightless", "Weltraum": "space", "Mond": "Moon",
   "Losfahren": "Drive", "Zum Parkplatz": "To parking lot", "zurück": "back", "KAMERA": "CAMERA", "Gast": "Guest",
-  "Startbahn · 1,4 km": "Runway · 1.4 km", "Start: Parkplatz": "Start: parking lot", "Start: Hafen": "Start: harbour", "Start: Haus": "Start: house", "Haus bauen (Editor)": "Build a house (editor)", "Haus gewählt": "House chosen", "Inventar (I)": "Inventory (I)", "Abgeschlossen – dir fehlt der Hausschlüssel": "Locked – you need the house key", "Abgeschlossen – du brauchst den Autoschlüssel": "Locked – you need the car key", "Kein Autoschlüssel im Inventar: du stehst neben dem abgeschlossenen Fahrzeug": "No car key in your inventory: you stand next to the locked vehicle", "Hausschlüssel im Inventar": "House key in your inventory", "Ersatzschlüssel gemacht": "Spare key made", "Keine Antwort vom Server": "No answer from the server", "Hier wohnt gerade niemand": "Nobody lives here right now", "Truhe": "Chest", "Briefkasten": "Mailbox", "Tür schließen (E)": "Close door (E)", "Innentür öffnen (E)": "Open inner door (E)", "Tür aufschließen (E)": "Unlock door (E)", "Tür: abgeschlossen": "Door: locked", "Klappe öffnen / schließen (E)": "Open / close hatch (E)", "Truhe öffnen (E)": "Open chest (E)", "Briefkasten öffnen (E)": "Open mailbox (E)", "Inventar voll": "Inventory full", "→ Großer Parkplatz": "→ Big parking lot", "→ Zum Haus": "→ Back to the house", "→ Hafen": "→ Harbour", "→ Stadt": "→ Downtown", "Einkaufen (E)": "Shop (E)", "Das Schloss klemmt noch, kurz warten": "The lock is still jammed, wait a moment", "Dein Fahrzeug hat keinen Tank": "Your vehicle has no tank", "Vollgetankt": "Tank filled", "Geht nur auf der Erde, nicht im Kampf": "Only on Earth, not during a fight", "Vor deiner Haustür": "At your front door", "Gerade gibt es nichts zu reparieren": "Nothing to repair right now", "Fahrzeug repariert": "Vehicle repaired", "Hauptmenü": "Main menu", "Start: Flugplatz": "Start: airfield", "Öffnen / Schließen (E)": "Open / close (E)", "Hafen": "Harbour",
+  "Startbahn · 1,4 km": "Runway · 1.4 km", "Start: Parkplatz": "Start: parking lot", "Start: Hafen": "Start: harbour", "Start: Haus": "Start: house", "Haus bauen (Editor)": "Build a house (editor)", "Haus gewählt": "House chosen", "Inventar (I)": "Inventory (I)", "Abgeschlossen – dir fehlt der Hausschlüssel": "Locked – you need the house key", "Abgeschlossen – du brauchst den Autoschlüssel": "Locked – you need the car key", "Kein Autoschlüssel im Inventar: du stehst neben dem abgeschlossenen Fahrzeug": "No car key in your inventory: you stand next to the locked vehicle", "Hausschlüssel im Inventar": "House key in your inventory", "Ersatzschlüssel gemacht": "Spare key made", "Keine Antwort vom Server": "No answer from the server", "Hier wohnt gerade niemand": "Nobody lives here right now", "Truhe": "Chest", "Briefkasten": "Mailbox", "Tür schließen (E)": "Close door (E)", "Innentür öffnen (E)": "Open inner door (E)", "Tür aufschließen (E)": "Unlock door (E)", "Tür: abgeschlossen": "Door: locked", "Klappe öffnen / schließen (E)": "Open / close hatch (E)", "Truhe öffnen (E)": "Open chest (E)", "Briefkasten öffnen (E)": "Open mailbox (E)", "Inventar voll": "Inventory full", "→ Großer Parkplatz": "→ Big parking lot", "→ Zum Haus": "→ Back to the house", "→ Hafen": "→ Harbour", "→ Stadt": "→ Downtown", "Einkaufen (E)": "Shop (E)", "Das Schloss klemmt noch, kurz warten": "The lock is still jammed, wait a moment", "Dein Fahrzeug hat keinen Tank": "Your vehicle has no tank", "Vollgetankt": "Tank filled", "Geht nur auf der Erde, nicht im Kampf": "Only on Earth, not during a fight", "Vor deiner Haustür": "At your front door", "Rennstrecke": "Race track", "Gerade gibt es nichts zu reparieren": "Nothing to repair right now", "Fahrzeug repariert": "Vehicle repaired", "Hauptmenü": "Main menu", "Start: Flugplatz": "Start: airfield", "Öffnen / Schließen (E)": "Open / close (E)", "Hafen": "Harbour",
   "Weltrand: du tauchst auf der anderen Seite auf": "World edge: you reappear on the other side",
   "Kart": "Kart", "Dragster": "Dragster", "Einkaufswagen": "Shopping cart", "Geländewagen": "Off-roader",
   "Flugzeug": "Plane", "Kranwagen": "Crane truck", "Zugmaschine mit Anhänger": "Truck with trailer",
@@ -6186,7 +6186,20 @@ const NAVI = startNavigation({
     return p ? [{ id, name: r.name || "?", x: p.x, y: p.y, z: p.z, farbe: r.farbe }] : [];
   }),
   meldung: (t, ms) => meldung(t, ms),
-  neuStarten: () => neuStarten()
+  neuStarten: () => neuStarten(),
+  orte: (() => {
+    let stand = null, wann = 0;
+    const strecke = { x: RENNEN.start.x, z: RENNEN.start.z, zeichen: "R", farbe: "#7a3fc4", wichtig: true, name: tr("Rennstrecke") };
+    return () => {
+      const jetzt = performance.now();
+      if (!stand || jetzt - wann > 3000) {
+        const stadt = lage.welt === "erde" ? STADTTEIL.kartenOrte() : { haeuser: [], marken: [] };
+        stand = { haeuser: stadt.haeuser, marken: lage.welt === "erde" ? [strecke, ...stadt.marken] : [], dicht: p => lage.welt === "erde" && STADTTEIL.istDrin(p) };
+        wann = jetzt;
+      }
+      return stand;
+    };
+  })()
 });
 requestAnimationFrame(schleife);
 
