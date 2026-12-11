@@ -240,11 +240,15 @@ export function erzeugeImmobilien({ haeuser, gruppe, schild, boden, taschen }) {
         Konto.standSetzen({ coins: r.coins, owned: [...Konto.stand.owned, w.id] });
         melde(L("Gehört dir. Tür: nach Hause, rechts daneben: Garage.", "It is yours. Door: home, to the right: garage."), 6000);
       })
-      .catch(e => melde(Konto.fehlerText(e.message)));
+      .catch(e => melde(e.message === "nicht_gefunden" ? L("Wohnungen sind auf dem Server noch nicht freigeschaltet", "Homes are not enabled on the server yet") : Konto.fehlerText(e.message), 5000));
   }
 
   return {
     orte,
+    vorDerTuer(id) {
+      const ort = orte.find(o => o.w.id === id);
+      return ort && { ...vorTuer(ort.h, 4.5), gier: ort.h.vorne > 0 ? 0 : Math.PI };
+    },
     aktionBei(p) {
       if (p.y > 1.6) return null;
       for (const ort of orte) {

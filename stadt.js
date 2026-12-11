@@ -43,7 +43,7 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
   const fassade = erzeugeFassade(dunkel.envMap, boden);
   const reklame = new THREE.MeshBasicMaterial();
 
-  const huete = new Map();
+  const huete = new Map(), maentel = new Map();
   function schar(wohin, liste, stoff, form = wuerfel, schatten = true) {
     if (!liste.length) return null;
     const m = new THREE.InstancedMesh(form, stoff, liste.length);
@@ -52,9 +52,10 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
       lage.compose(ort.set(k.x, k.y, k.z), dreh, k.r ? mass.setScalar(k.r) : mass.set(k.b, k.h, k.t));
       m.setMatrixAt(i, lage);
       if (k.farbe) m.setColorAt(i, ton.set(k.farbe));
-      if (k.haus !== undefined) {
-        if (!huete.has(k.haus)) huete.set(k.haus, []);
-        huete.get(k.haus).push({ netz: m, i, echt: lage.clone() });
+      for (const [topf, nr] of [[huete, k.haus], [maentel, k.mantel]]) {
+        if (nr === undefined || nr < 0) continue;
+        if (!topf.has(nr)) topf.set(nr, []);
+        topf.get(nr).push({ netz: m, i, echt: lage.clone() });
       }
     });
     m.castShadow = schatten;
@@ -127,7 +128,16 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
 
   const leben = new THREE.Group();
   wurzel.add(leben);
-  const ausblick = erzeugeAusblick();
+  const ausblick = erzeugeAusblick({
+    verhuelle(nr, weg) {
+      for (const [topf, still] of [[huete, nr === drinnen], [maentel, false]]) {
+        for (const { netz, i, echt } of topf.get(nr) || []) {
+          netz.setMatrixAt(i, weg || still ? nix : echt);
+          netz.instanceMatrix.needsUpdate = true;
+        }
+      }
+    }
+  });
   const innen = erzeugeInnen({ gruppe: wurzel, world, RAPIER, haeuser: plan.haeuser, wuerfel, boden, figur, ausblick });
   const taschen = erzeugeTaschen({ gruppe: wurzel, world, RAPIER, wuerfel, boden, ausblick });
   const passanten = erzeugePassanten({ gruppe: leben, bloecke: plan.bloecke });
@@ -209,6 +219,7 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
       ...plan.bloecke.map(b => [b.x, b.z, b.b, b.t, KARTENTON[b.zone]])
     ],
     thekeBei: p => innen.thekeBei(lokal(p)),
+    vorDerWohnung: id => immobilien.vorDerTuer(id),
     greifMuenze(p, schon) {
       const oben = taschen.greifMuenze(lokal(p));
       if (oben >= 0) return { id: oben, zone: taschen.wo().haus.zone };

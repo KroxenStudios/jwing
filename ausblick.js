@@ -1,118 +1,103 @@
 import * as THREE from "three";
 
-const AUFLOESUNG = 0.55;
-const GLEICHZEITIG = 2;
+const ALTERN = 8;
 
 const GLAS_V = `
+varying vec3 vWelt;
 void main() {
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  vec4 w = modelMatrix * vec4(position, 1.0);
+  vWelt = w.xyz;
+  gl_Position = projectionMatrix * viewMatrix * w;
 }`;
 
 const GLAS_F = `
-uniform sampler2D tDraussen;
-uniform vec2 uFlaeche;
+uniform samplerCube tRund;
+uniform vec3 uMitte;
+uniform float uWeit;
+uniform float uDa;
+varying vec3 vWelt;
 void main() {
-  vec2 uv = gl_FragCoord.xy / uFlaeche;
-  vec3 draussen = texture2D(tDraussen, uv).rgb;
-  gl_FragColor = vec4(draussen * vec3(0.93, 0.97, 1.0) + vec3(0.012, 0.016, 0.022), 1.0);
+  vec3 o = cameraPosition - uMitte;
+  vec3 d = normalize(vWelt - cameraPosition);
+  float b = dot(o, d);
+  float t = -b + sqrt(max(b * b - dot(o, o) + uWeit * uWeit, 0.0));
+  vec3 draussen = textureCube(tRund, o + d * t).rgb;
+  vec3 leer = mix(vec3(0.2, 0.25, 0.31), vec3(0.42, 0.55, 0.7), clamp(d.y * 2.0 + 0.6, 0.0, 1.0));
+  gl_FragColor = vec4(mix(leer, draussen * vec3(0.94, 0.97, 1.0), uDa) + vec3(0.012, 0.016, 0.022), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
-function schraegSchnitt(kamera, ebene) {
-  const e = ebene.clone().applyMatrix4(kamera.matrixWorldInverse);
-  const c = new THREE.Vector4(e.normal.x, e.normal.y, e.normal.z, e.constant);
-  const m = kamera.projectionMatrix.elements;
-  const ecke = new THREE.Vector4((Math.sign(c.x) + m[8]) / m[0], (Math.sign(c.y) + m[9]) / m[5], -1, (1 + m[10]) / m[14]);
-  c.multiplyScalar(2 / c.dot(ecke));
-  m[2] = c.x;
-  m[6] = c.y;
-  m[10] = c.z + 1;
-  m[14] = c.w;
-}
+export function erzeugeAusblick({ verhuelle = () => {} } = {}) {
+  const raeume = new Set();
+  const hier = new THREE.Vector3();
 
-export function erzeugeAusblick() {
-  const flaeche = new THREE.Vector2();
-  const gucker = new THREE.PerspectiveCamera();
-  const sicht = new THREE.Frustum();
-  const m4 = new THREE.Matrix4();
-  const hin = new THREE.Vector3(), punkt = new THREE.Vector3();
-  const leinwaende = [];
-  const gruppen = new Set();
-
-  function leinwand(i) {
-    if (!leinwaende[i]) {
-      const ziel = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
-      leinwaende[i] = ziel;
-    }
-    return leinwaende[i];
-  }
-
-  function wandAuf({ eltern, scheiben, aussen, versatz, anker, schnitt = 0 }) {
+  function raum({ eltern, scheiben, mitte, versatz = { x: 0, y: 0, z: 0 }, haus = -1, ohne = [], halb, weit, schaerfe = 384 }) {
+    const ziel = new THREE.WebGLCubeRenderTarget(schaerfe, { type: THREE.HalfFloatType, generateMipmaps: false });
+    const auge = new THREE.CubeCamera(0.25, 4000, ziel);
     const stoff = new THREE.ShaderMaterial({
-      vertexShader: GLAS_V, fragmentShader: GLAS_F,
-      uniforms: { tDraussen: { value: null }, uFlaeche: { value: flaeche } }
+      vertexShader: GLAS_V, fragmentShader: GLAS_F, side: THREE.DoubleSide,
+      uniforms: { tRund: { value: ziel.texture }, uMitte: { value: new THREE.Vector3(mitte.x, mitte.y, mitte.z) }, uWeit: { value: weit }, uDa: { value: 0 } }
     });
-    const meshes = scheiben.map(s => {
+    const flaechen = scheiben.map(s => {
       const m = new THREE.Mesh(new THREE.PlaneGeometry(s.b, s.h), stoff);
       m.position.set(s.x, s.y, s.z);
-      m.lookAt(s.x - aussen.x, s.y, s.z - aussen.z);
-      m.visible = false;
+      if (s.quer) m.rotation.y = Math.PI / 2;
       eltern.add(m);
       return m;
     });
-    const wand = { stoff, meshes, schnitt, aussen: new THREE.Vector3(aussen.x, 0, aussen.z), versatz: new THREE.Vector3(versatz.x, versatz.y, versatz.z), anker: new THREE.Vector3(anker.x, anker.y, anker.z) };
-    gruppen.add(wand);
+    const r = {
+      ziel, auge, stoff, flaechen, haus, ohne, halb,
+      mitte: new THREE.Vector3(mitte.x, mitte.y, mitte.z),
+      echt: new THREE.Vector3(mitte.x + versatz.x, mitte.y + versatz.y, mitte.z + versatz.z),
+      zuletzt: -1e9
+    };
+    raeume.add(r);
     return () => {
-      gruppen.delete(wand);
-      for (const m of meshes) {
+      raeume.delete(r);
+      for (const m of flaechen) {
         eltern.remove(m);
         m.geometry.dispose();
       }
       stoff.dispose();
+      ziel.dispose();
     };
   }
 
-  function male(renderer, szene, kamera) {
-    if (!gruppen.size) return;
-    kamera.updateMatrixWorld();
-    sicht.setFromProjectionMatrix(m4.multiplyMatrices(kamera.projectionMatrix, kamera.matrixWorldInverse));
-    const dran = [];
-    for (const w of gruppen) {
-      const davor = hin.copy(w.anker).sub(kamera.position).dot(w.aussen);
-      let gesehen = false;
-      for (const m of w.meshes) {
-        m.visible = false;
-        m.updateWorldMatrix(true, false);
-        if (davor > 0.12 && sicht.intersectsObject(m)) gesehen = true;
-      }
-      if (gesehen) dran.push({ w, weit: Math.min(...w.meshes.map(m => punkt.setFromMatrixPosition(m.matrixWorld).distanceTo(kamera.position))) });
-    }
-    if (!dran.length) return;
-    dran.sort((a, b) => a.weit - b.weit);
-    renderer.getDrawingBufferSize(flaeche);
-    const b = Math.max(64, Math.round(flaeche.x * AUFLOESUNG)), h = Math.max(64, Math.round(flaeche.y * AUFLOESUNG));
-    const vorher = renderer.getRenderTarget(), schatten = renderer.shadowMap.autoUpdate;
+  const drin = (r, p) => Math.abs(p.x - r.mitte.x) < r.halb.x + 2 && Math.abs(p.z - r.mitte.z) < r.halb.z + 2 && Math.abs(p.y - r.mitte.y) < 6;
+
+  function knipse(renderer, szene, r) {
+    const weg = [];
+    for (const a of raeume) for (const m of a.flaechen) if (m.visible) { m.visible = false; weg.push(m); }
+    for (const o of r.ohne) if (o?.visible) { o.visible = false; weg.push(o); }
+    if (r.haus >= 0) verhuelle(r.haus, true);
+    const schatten = renderer.shadowMap.autoUpdate;
     renderer.shadowMap.autoUpdate = false;
-    dran.slice(0, GLEICHZEITIG).forEach(({ w }, i) => {
-      const ziel = leinwand(i);
-      if (ziel.width !== b || ziel.height !== h) ziel.setSize(b, h);
-      gucker.copy(kamera);
-      gucker.position.add(w.versatz);
-      gucker.updateMatrixWorld(true);
-      gucker.far = Math.max(kamera.far, 1500);
-      gucker.updateProjectionMatrix();
-      punkt.copy(w.anker).add(w.versatz).addScaledVector(w.aussen, w.schnitt);
-      schraegSchnitt(gucker, new THREE.Plane().setFromNormalAndCoplanarPoint(w.aussen, punkt));
-      renderer.setRenderTarget(ziel);
-      renderer.clear();
-      renderer.render(szene, gucker);
-      w.stoff.uniforms.tDraussen.value = ziel.texture;
-    });
-    renderer.setRenderTarget(vorher);
+    r.auge.position.copy(r.echt);
+    r.auge.updateMatrixWorld(true);
+    r.auge.update(renderer, szene);
     renderer.shadowMap.autoUpdate = schatten;
-    for (const { w } of dran.slice(0, GLEICHZEITIG)) for (const m of w.meshes) m.visible = true;
+    if (r.haus >= 0) verhuelle(r.haus, false);
+    for (const o of weg) o.visible = true;
+    r.stoff.uniforms.uDa.value = 1;
   }
 
-  return { wandAuf, male };
+  function male(renderer, szene, kamera) {
+    const uhr = performance.now() / 1000;
+    if (!raeume.size) return;
+    hier.setFromMatrixPosition(kamera.matrixWorld);
+    let dran = null;
+    for (const r of raeume) {
+      if (!drin(r, hier)) continue;
+      if (r.stoff.uniforms.uDa.value && uhr - r.zuletzt < ALTERN) continue;
+      if (!dran || r.zuletzt < dran.zuletzt) dran = r;
+    }
+    if (!dran) return;
+    dran.zuletzt = uhr;
+    const vorher = renderer.getRenderTarget();
+    knipse(renderer, szene, dran);
+    renderer.setRenderTarget(vorher);
+  }
+
+  return { raum, male };
 }
