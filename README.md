@@ -60,6 +60,12 @@ The in-game help adapts to your device and shows only what fits your current bui
 
 This repository is the public copy of the game as it is served on GitHub Pages. Changes arrive through pull requests. The server side (rooms, accounts, map) runs on Cloudflare Workers and is not part of this repository. File formats are documented where they matter, for example [`haus-format.md`](haus-format.md) for houses.
 
+## Licence
+
+[PolyForm Noncommercial License 1.0.0](LICENSE). You may play, read, change and share Junkwing for noncommercial purposes (personal use, hobby projects, research, education, charities). Selling it, or using it to make money, is not covered, ask first. This is a source-available licence, not an open-source one.
+
+Third-party libraries in `lib/` (three.js under MIT, Rapier under Apache-2.0) keep their own licences, see [`NOTICE`](NOTICE).
+
 ## Credits
 
-Made by [KroxenStudios](https://kroxenstudios.github.io/about/), an independent studio from Germany. Third-party licences are listed in the game on the licences page (`lizenzen.html`).
+Made by [KroxenStudios](https://kroxenstudios.github.io/about/), an independent studio from Germany.
