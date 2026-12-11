@@ -1,0 +1,5 @@
+Required Notice: Copyright (c) 2026 KroxenStudios (https://kroxenstudios.github.io/about/)
+
+Junkwing is licensed under the PolyForm Noncommercial License 1.0.0 (see LICENSE).
+
+Not covered by it: third-party libraries in lib/ keep their own licences (three.js, MIT; Rapier, Apache-2.0). Their notices stay with the files and are listed on the licences page of the game (lizenzen.html).
