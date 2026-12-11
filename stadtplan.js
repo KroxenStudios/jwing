@@ -3,7 +3,7 @@ export const BLOCK_B = 30, BLOCK_T = 26, STRASSE = 8;
 export const SCHRITT_X = BLOCK_B + STRASSE, SCHRITT_Z = BLOCK_T + STRASSE;
 const GEHWEG = 1.8, JE_KACHEL = 3;
 export const ERDGESCHOSS = 1.9;
-const STOCK = 1.55;
+export const STOCK = 1.55;
 
 const breite = SPALTEN * SCHRITT_X + STRASSE, tiefe = REIHEN * SCHRITT_Z + STRASSE;
 export const STADT = { x0: 950, z0: -560, breite, tiefe, y: 18, spalten: SPALTEN, reihen: REIHEN, zufahrtZ: -560 + 4 * SCHRITT_Z + STRASSE / 2 };

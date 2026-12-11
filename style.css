@@ -169,6 +169,14 @@ button { color: var(--text); cursor: pointer; }
 .feld input[type="range"] { grid-column: 1 / -1; width: 100%; }
 .feld select { background: #0c1522; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 3px 6px; }
 .feld .wert { color: var(--accent); font-variant-numeric: tabular-nums; }
+.radKopf { margin: 12px 0 2px; }
+#rennTafel { position: fixed; left: 50%; top: 58px; transform: translateX(-50%); z-index: 30; display: grid; justify-items: center; gap: 3px; padding: 7px 14px 9px; background: rgba(12, 18, 28, .88); color: #f2f4f8; border-radius: 12px; font-variant-numeric: tabular-nums; max-width: calc(100% - 20px); text-align: center; }
+#rennTafel[hidden] { display: none; }
+#rennTafel button { font-size: 12px; padding: 3px 8px; margin: 0 2px; }
+#rennTafel button.an { background: #2f9ee0; color: #fff; }
+#rennTafel strong { font-size: 19px; }
+#rennTafel small { opacity: .75; }
+.radReihe button { font-size: 12px; padding: 3px 7px; }
 button.taste.warte { background: #ffd43b; color: #000; }
 
 #tastenListe div { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; border-bottom: 1px solid #ffffff10; }

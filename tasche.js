@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { moebliere } from "./moebel.js";
+import { ERDGESCHOSS, STOCK } from "./stadtplan.js";
 
 export const LIFT_AB = 5;
 const HOCH = 900, ZELLE_B = 7.4, ZELLE_T = 8.2, WAND = 2.3, LUECKE = 1.7;
@@ -7,11 +8,13 @@ const ZUSCHNITT = [[2, 2], [2, 3], [3, 2], [3, 3], [2, 4], [3, 4], [4, 4], [5, 6
 const TAPETE = { vorstadt: ["#c9bda6", "#a9b9b0", "#c4a39a", "#a8aec2", "#d3c9a0"], arm: ["#8a7d68", "#76766a", "#85706a"], mitte: ["#dad6ce", "#2f3a4a", "#4a3b3b", "#c9ced6"] };
 const ENG = { arm: [[1, 1], [2, 1], [1, 2]], vorstadt: [[2, 1], [2, 2], [1, 2]], mitte: [[2, 2], [3, 2], [2, 3], [3, 3]] };
 const BEUTE = { arm: 0.14, vorstadt: 0.33, mitte: 0.6 };
+const GLAS_B = 3.4, BRUESTUNG = 0.55, STURZ = 1.9;
+const SEITEN = [{ id: "vorn", x: 0, z: 1 }, { id: "hinten", x: 0, z: -1 }, { id: "west", x: -1, z: 0 }, { id: "ost", x: 1, z: 0 }];
 
 export const istGeraeumig = haus => haus.saat % 100 < (haus.zone === "arm" ? 8 : 22);
 export const schaebig = farbe => "#" + new THREE.Color(farbe).lerp(new THREE.Color("#5b4d3a"), 0.45).getHexString();
 
-export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden }) {
+export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden, ausblick }) {
   const stoff = new THREE.MeshStandardMaterial({ roughness: 0.85, emissive: "#ffcf8a", emissiveIntensity: 0.07 });
   const nacht = new THREE.MeshBasicMaterial({ color: "#05060a", side: THREE.BackSide, fog: false });
   const gold = new THREE.MeshStandardMaterial({ color: "#f2d230", metalness: 0.7, roughness: 0.3, emissive: "#6b5500" });
@@ -37,22 +40,44 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden }) {
     const taler = (i, k, n, x, z) => muenzen.push({ id: 100000 + nr * 100000 + etage * 200 + (i * 10 + k) * 3 + n, x, z });
 
     kiste(haus.x, -0.2, haus.z, breit + 0.4, 0.4, tief + 0.4, arm ? "#6e5d47" : haus.zone === "mitte" ? "#5a5e66" : "#9d8566");
-    function wandzug(vonX, vonZ, laengs, lang, luecke) {
-      const stueck = (ab, wie) => laengs === "x"
-        ? kiste(vonX + ab + wie / 2, WAND / 2, vonZ, wie, WAND, 0.22, farbe)
-        : kiste(vonX, WAND / 2, vonZ - ab - wie / 2, 0.22, WAND, wie, farbe);
+    const glas = { vorn: [], hinten: [], west: [], ost: [] };
+    function wandzug(vonX, vonZ, laengs, lang, luecke, fensterIn = null) {
+      const stueck = (ab, wie, unten = 0, bis = WAND, dick = 0.22, f = farbe, fest = true) => laengs === "x"
+        ? kiste(vonX + ab + wie / 2, (unten + bis) / 2, vonZ, wie, bis - unten, dick, f, fest)
+        : kiste(vonX, (unten + bis) / 2, vonZ - ab - wie / 2, dick, bis - unten, wie, f, fest);
+      if (fensterIn) {
+        const ab = (lang - GLAS_B) / 2;
+        stueck(0, ab);
+        stueck(ab + GLAS_B, ab);
+        stueck(ab, GLAS_B, 0, BRUESTUNG);
+        stueck(ab, GLAS_B, STURZ, WAND);
+        for (const y of [BRUESTUNG, STURZ]) stueck(ab - 0.06, GLAS_B + 0.12, y - 0.04, y + 0.04, 0.34, "#ece8dd", false);
+        for (const u of [0, GLAS_B / 2, GLAS_B]) stueck(ab + u - 0.03, 0.06, BRUESTUNG, STURZ, 0.28, "#ece8dd", false);
+        glas[fensterIn].push({
+          x: laengs === "x" ? vonX + lang / 2 : vonX, y: (BRUESTUNG + STURZ) / 2,
+          z: laengs === "x" ? vonZ : vonZ - lang / 2, b: GLAS_B, h: STURZ - BRUESTUNG
+        });
+        return;
+      }
       if (luecke === null) return stueck(0, lang);
       stueck(0, luecke - LUECKE / 2);
       stueck(luecke + LUECKE / 2, lang - luecke - LUECKE / 2);
     }
+    const tuerSpalte = Math.floor(spalten / 2);
+    const luke = (art, n) => (arm && (haus.saat + n * 7 + etage) % 3 === 0 ? null : art);
     for (let k = 0; k <= reihen; k++) {
-      for (let i = 0; i < spalten; i++) wandzug(links + i * ZELLE_B, vorn - k * ZELLE_T, "x", ZELLE_B, k === 0 || k === reihen ? null : ZELLE_B / 2);
+      for (let i = 0; i < spalten; i++) {
+        const aussen = k === 0 ? (i === tuerSpalte ? null : luke("vorn", i)) : k === reihen ? luke("hinten", i + 3) : null;
+        wandzug(links + i * ZELLE_B, vorn - k * ZELLE_T, "x", ZELLE_B, k === 0 || k === reihen ? null : ZELLE_B / 2, aussen);
+      }
     }
     for (let i = 0; i <= spalten; i++) {
-      for (let k = 0; k < reihen; k++) wandzug(links + i * ZELLE_B, vorn - k * ZELLE_T, "z", ZELLE_T, i === 0 || i === spalten ? null : ZELLE_T * 0.6);
+      for (let k = 0; k < reihen; k++) {
+        const aussen = i === 0 ? luke("west", k + 5) : i === spalten ? luke("ost", k + 9) : null;
+        wandzug(links + i * ZELLE_B, vorn - k * ZELLE_T, "z", ZELLE_T, i === 0 || i === spalten ? null : ZELLE_T * 0.6, aussen);
+      }
     }
 
-    const tuerSpalte = Math.floor(spalten / 2);
     const tuer = { x: links + (tuerSpalte + 0.5) * ZELLE_B, z: vorn };
     const stellen = [];
     const hinten = vorn - tief;
@@ -112,11 +137,25 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden }) {
         for (const k of [-1, 1]) kiste(p.x + k * 0.68, 0.35, p.z, 0.07, 0.7, 1.3, "#3d434c", false);
       }
     }
-    return { teile, muenzen, stellen, breit, tief, zimmer: spalten * reihen };
+    return { teile, muenzen, stellen, glas, breit, tief, zimmer: spalten * reihen };
+  }
+
+  function fensterFront(halter, haus, etage, plan) {
+    const echt = etage ? ERDGESCHOSS + (etage - 1) * STOCK : 0.12;
+    return SEITEN.filter(s => plan.glas[s.id].length).map(s => {
+      const innen = (s.x ? plan.breit : plan.tief) / 2;
+      const draussen = (s.x ? haus.b : haus.t) / 2 + 0.45;
+      return ausblick.wandAuf({
+        eltern: halter, scheiben: plan.glas[s.id], aussen: s,
+        anker: { x: haus.x + s.x * innen, y: boden + HOCH + 1.2, z: haus.z + s.z * innen },
+        versatz: { x: s.x * (draussen - innen), y: echt - HOCH, z: s.z * (draussen - innen) }
+      });
+    });
   }
 
   function schliesse() {
     if (!offen) return;
+    offen.fenster.forEach(weg => weg());
     gruppe.remove(offen.halter);
     offen.netz.dispose();
     offen.huelle.geometry.dispose();
@@ -127,9 +166,10 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden }) {
   return {
     schliesse,
     aktiv: () => !!offen,
-    oeffne(haus, nr, etage, bei, schon) {
+    plan: () => offen?.plan,
+    oeffne(haus, nr, etage, bei, schon, fertig) {
       schliesse();
-      const plan = entwirf(haus, nr, etage);
+      const plan = fertig || entwirf(haus, nr, etage);
       const halter = new THREE.Group();
       halter.position.y = HOCH;
       const netz = new THREE.InstancedMesh(wuerfel, stoff, plan.teile.length);
@@ -139,6 +179,12 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden }) {
         netz.setColorAt(i, ton.set(k.farbe));
         if (k.fest) klumpen.push(world.createCollider(RAPIER.ColliderDesc.cuboid(k.b / 2, k.h / 2, k.t / 2).setTranslation(k.x, k.y + boden + HOCH, k.z)));
       });
+      for (const s of SEITEN) {
+        const quer = !!s.x;
+        for (const g of plan.glas[s.id]) {
+          klumpen.push(world.createCollider(RAPIER.ColliderDesc.cuboid(quer ? 0.08 : g.b / 2, g.h / 2, quer ? g.b / 2 : 0.08).setTranslation(g.x, g.y + boden + HOCH, g.z)));
+        }
+      }
       netz.receiveShadow = true;
       netz.frustumCulled = false;
       const huelle = new THREE.Mesh(new THREE.BoxGeometry(plan.breit + 50, 40, plan.tief + 50), nacht);
@@ -153,16 +199,16 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden }) {
         halter.add(muenze);
         return { id: m.id, netz: muenze };
       });
-      halter.add(netz, huelle, decke);
+      halter.add(netz, huelle, decke, ...(plan.extra || []));
       gruppe.add(halter);
-      offen = { halter, netz, huelle, decke, klumpen, stuecke, plan, haus, nr, etage };
+      offen = { halter, netz, huelle, decke, klumpen, stuecke, plan, haus, nr, etage, fenster: fensterFront(halter, haus, etage, plan) };
       const ziel = plan.stellen.find(p => p.art === bei) || plan.stellen[0];
       const richtung = ziel.z > haus.z ? -1 : 1;
       return { x: ziel.x, y: HOCH, z: ziel.z + richtung * (ziel.art === "hoch" ? 1.15 : 0.6), blickt: richtung < 0 ? 0 : Math.PI, zimmer: plan.zimmer };
     },
     stelle(p) {
       if (!offen || Math.abs(p.y - HOCH) > 2) return null;
-      return offen.plan.stellen.find(s => Math.hypot(p.x - s.x, p.z - s.z) < 1.25)?.art ?? null;
+      return offen.plan.stellen.find(s => Math.hypot(p.x - s.x, p.z - s.z) < (s.r || 1.25))?.art ?? null;
     },
     wo: () => offen && { haus: offen.haus, nr: offen.nr, etage: offen.etage },
     takt(wer, ego, zeit) {

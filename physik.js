@@ -7,6 +7,9 @@ import {
   STANDARD_MOTOR_PS, munitionKapazitaet, teilMasse, MIKRO_TEMPO, MIKRO_NEIGUNG
 } from "./bau.js";
 
+import { radHub } from "./reifen.js";
+import { kufenPunkte, pflegeFahrwerk, radWerte, radZug } from "./fahrwerk.js";
+
 export const PHYSIK_TAKT = 1 / 60;
 export const ignoriere = new Set();
 
@@ -90,6 +93,10 @@ function colliderFuer(R, part, lokal) {
     case "munition":
     case "verschluss":
       desc = R.ColliderDesc.cuboid(H, H, H);
+      break;
+    case "viertel":
+      desc = R.ColliderDesc.cuboid(H, H / 4, H);
+      lokal = add(lokal, matVec(m, [0, -ZELLE * 3 / 8, 0]));
       break;
     case "halb": {
       desc = R.ColliderDesc.cuboid(H, H / 2, H);
@@ -281,16 +288,18 @@ export function erzeugeFahrzeug(R, world, bauplan, opts = {}) {
         if (!achse[0] && !achse[2]) achse = cross(vorwaerts, [0, 1, 0]);
         if (dot(cross([0, 1, 0], achse), vorwaerts) < 0) achse = scale(achse, -1);
 
-        vc.addWheel(vec(add(mitte, [0, FEDER_WEG - RAD_TIEFE, 0])), { x: 0, y: -1, z: 0 }, vec(achse), FEDER_WEG, r);
+        const hub = radHub(p), gummi = radWerte(p);
+        vc.addWheel(vec(add(mitte, [0, FEDER_WEG - RAD_TIEFE - hub, 0])), { x: 0, y: -1, z: 0 }, vec(achse), FEDER_WEG, r);
         const w = vc.numWheels() - 1;
-        const hart = p.t === "rad_bock" ? 3 : 1;
+        const bock = p.t === "rad_bock";
+        const hart = bock ? 3 : gummi.haerte;
         vc.setWheelSuspensionStiffness(w, (hart * 9.81) / (RAD_TIEFE * radTeile.length));
         vc.setWheelSuspensionCompression(w, 2.6 * Math.sqrt(hart));
         vc.setWheelSuspensionRelaxation(w, 3.4 * Math.sqrt(hart));
         vc.setWheelMaxSuspensionTravel(w, p.t === "rad_bock" ? 0.08 : 0.18);
         vc.setWheelMaxSuspensionForce(w, 200000);
-        vc.setWheelFrictionSlip(w, p.t === "rad_bock" ? 0.6 : 2.2);
-        vc.setWheelSideFrictionStiffness(w, p.t === "rad_bock" ? 0 : 1.1);
+        vc.setWheelFrictionSlip(w, bock ? 0.6 : gummi.grip);
+        vc.setWheelSideFrictionStiffness(w, bock ? 0 : gummi.seite);
 
         let lenkFaktor = 0;
         if (p.t === "rad_lenk") {
@@ -299,13 +308,16 @@ export function erzeugeFahrzeug(R, world, bauplan, opts = {}) {
           lenkFaktor = (umkehr ? -1 : 1) * (p.k.winkel ?? 35) * Math.PI / 180;
         }
         body.raeder.push({
-          teil: i, w, r, lenkFaktor,
+          teil: i, w, r, lenkFaktor, hub,
+          reifen: bock ? "normal" : gummi.reifen, zug: bock ? 1 : gummi.zug,
           antrieb: p.t !== "rad_bock" && p.k.antrieb !== false,
           bock: p.t === "rad_bock",
           mitte, drehung: 0, schwenk: 0,
           achsVz: dot(achse, teilAchse(p)) < 0 ? -1 : 1
         });
       }
+      body.laengs = vorwaerts;
+      body.kufen = kufenPunkte(parts, body);
     }
     veh.bodies.push(body);
   }
@@ -647,6 +659,7 @@ export function steuere(world, veh, eingabe, dt) {
     if (v < -0.8) bremsen = Math.max(bremsen, BREMSE * mf * gas);
     else {
       kraft = Math.min(MOTOR_KRAFT * mf * ml, (MOTOR_LEISTUNG * mf * ml) / Math.max(Math.abs(v), 1), fahrzeugMasse(veh) * 14) * gas;
+      kraft *= radZug(veh);
       nachschieben(veh, v, ml, gas, kraft, dt);
     }
   } else if (gas < 0) {
@@ -1624,6 +1637,7 @@ export function aktualisiereRaeder(veh, dt, filter) {
     if (!b.vc) continue;
     b.vc.updateVehicle(dt, undefined, undefined, filter);
   }
+  pflegeFahrwerk(veh, dt, filter || (c => !veh.colliderSet.has(c.handle) && !c.isSensor()));
 }
 
 export function radZustand(veh, dt) {
@@ -1648,11 +1662,11 @@ export function radZustand(veh, dt) {
           r.schwenk += d * Math.min(1, dt * 10);
         }
         r.drehung += (sp / r.r) * dt * Math.sign(Math.cos(Math.atan2(vt[0], vt[2]) - r.schwenk) || 1);
-        out.push({ teil: r.teil, feder: feder - FEDER_WEG, lenk: r.schwenk, dreh: r.drehung });
+        out.push({ teil: r.teil, feder: feder - FEDER_WEG + r.hub, lenk: r.schwenk, dreh: r.drehung });
       } else {
         out.push({
           teil: r.teil,
-          feder: feder - FEDER_WEG,
+          feder: feder - FEDER_WEG + r.hub,
           lenk: b.vc.wheelSteering(r.w) || 0,
           dreh: (b.vc.wheelRotation(r.w) || 0) * r.achsVz,
           spur: spurVon(b, r, rot)
