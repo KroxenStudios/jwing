@@ -30,6 +30,7 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden, ausblick
     zufall();
     zufall();
     const wurf = zufall(), arm = haus.zone === "arm", spitze = etage > 0 && etage === haus.etagen - 1;
+    const gross = haus.zone === "mitte" || haus.etagen >= LIFT_AB;
     const eng = ENG[haus.zone];
     const [spalten, reihen] = istGeraeumig(haus) ? ZUSCHNITT[wurf > 0.9 ? 7 : Math.floor((wurf / 0.9) * 7)] : eng[Math.floor(wurf * eng.length)];
     const breit = spalten * ZELLE_B, tief = reihen * ZELLE_T;
@@ -46,16 +47,17 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden, ausblick
         ? kiste(vonX + ab + wie / 2, (unten + bis) / 2, vonZ, wie, bis - unten, dick, f, fest)
         : kiste(vonX, (unten + bis) / 2, vonZ - ab - wie / 2, dick, bis - unten, wie, f, fest);
       if (fensterIn) {
-        const ab = (lang - GLAS_B) / 2;
+        const gb = gross ? lang - 0.9 : GLAS_B, unten = gross ? 0.16 : BRUESTUNG, oben = gross ? 2.14 : STURZ;
+        const ab = (lang - gb) / 2, sprossen = Math.max(2, Math.round(gb / 1.7));
         stueck(0, ab);
-        stueck(ab + GLAS_B, ab);
-        stueck(ab, GLAS_B, 0, BRUESTUNG);
-        stueck(ab, GLAS_B, STURZ, WAND);
-        for (const y of [BRUESTUNG, STURZ]) stueck(ab - 0.06, GLAS_B + 0.12, y - 0.04, y + 0.04, 0.34, "#ece8dd", false);
-        for (const u of [0, GLAS_B / 2, GLAS_B]) stueck(ab + u - 0.03, 0.06, BRUESTUNG, STURZ, 0.28, "#ece8dd", false);
+        stueck(ab + gb, ab);
+        stueck(ab, gb, 0, unten);
+        stueck(ab, gb, oben, WAND);
+        for (const y of [unten, oben]) stueck(ab - 0.06, gb + 0.12, y - 0.04, y + 0.04, 0.34, gross ? "#2a3038" : "#ece8dd", false);
+        for (let n = 0; n <= sprossen; n++) stueck(ab + gb * n / sprossen - 0.03, 0.06, unten, oben, 0.28, gross ? "#2a3038" : "#ece8dd", false);
         glas[fensterIn].push({
-          x: laengs === "x" ? vonX + lang / 2 : vonX, y: (BRUESTUNG + STURZ) / 2,
-          z: laengs === "x" ? vonZ : vonZ - lang / 2, b: GLAS_B, h: STURZ - BRUESTUNG
+          x: laengs === "x" ? vonX + lang / 2 : vonX, y: (unten + oben) / 2,
+          z: laengs === "x" ? vonZ : vonZ - lang / 2, b: gb, h: oben - unten, quer: laengs === "z"
         });
         return;
       }
@@ -67,17 +69,20 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden, ausblick
     const luke = (art, n) => (arm && (haus.saat + n * 7 + etage) % 3 === 0 ? null : art);
     for (let k = 0; k <= reihen; k++) {
       for (let i = 0; i < spalten; i++) {
+        if (gross && k > 0 && k < reihen) continue;
         const aussen = k === 0 ? (i === tuerSpalte ? null : luke("vorn", i)) : k === reihen ? luke("hinten", i + 3) : null;
         wandzug(links + i * ZELLE_B, vorn - k * ZELLE_T, "x", ZELLE_B, k === 0 || k === reihen ? null : ZELLE_B / 2, aussen);
       }
     }
     for (let i = 0; i <= spalten; i++) {
       for (let k = 0; k < reihen; k++) {
+        if (gross && i > 0 && i < spalten) continue;
         const aussen = i === 0 ? luke("west", k + 5) : i === spalten ? luke("ost", k + 9) : null;
         wandzug(links + i * ZELLE_B, vorn - k * ZELLE_T, "z", ZELLE_T, i === 0 || i === spalten ? null : ZELLE_T * 0.6, aussen);
       }
     }
 
+    if (gross) for (let i = 1; i < spalten; i++) for (let k = 1; k < reihen; k++) kiste(links + i * ZELLE_B, WAND / 2, vorn - k * ZELLE_T, 0.46, WAND, 0.46, "#c9ccd1");
     const tuer = { x: links + (tuerSpalte + 0.5) * ZELLE_B, z: vorn };
     const stellen = [];
     const hinten = vorn - tief;
@@ -140,17 +145,18 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden, ausblick
     return { teile, muenzen, stellen, glas, breit, tief, zimmer: spalten * reihen };
   }
 
-  function fensterFront(halter, haus, etage, plan) {
+  function fensterFront(halter, haus, nr, etage, plan) {
+    const scheiben = SEITEN.flatMap(s => plan.glas[s.id].map(g => ({ ...g, quer: !!s.x })));
+    if (!scheiben.length) return [];
     const echt = etage ? ERDGESCHOSS + (etage - 1) * STOCK : 0.12;
-    return SEITEN.filter(s => plan.glas[s.id].length).map(s => {
-      const innen = (s.x ? plan.breit : plan.tief) / 2;
-      const draussen = (s.x ? haus.b : haus.t) / 2 + 0.45;
-      return ausblick.wandAuf({
-        eltern: halter, scheiben: plan.glas[s.id], aussen: s,
-        anker: { x: haus.x + s.x * innen, y: boden + HOCH + 1.2, z: haus.z + s.z * innen },
-        versatz: { x: s.x * (draussen - innen), y: echt - HOCH, z: s.z * (draussen - innen) }
-      });
-    });
+    const halb = { x: plan.breit / 2, z: plan.tief / 2 };
+    return [ausblick.raum({
+      eltern: halter, scheiben, haus: nr, ohne: [halter], halb,
+      mitte: { x: haus.x, y: boden + HOCH + 1.2, z: haus.z },
+      versatz: { x: 0, y: echt - HOCH, z: 0 },
+      weit: Math.hypot(halb.x, halb.z) + (echt > 30 ? 140 : 24),
+      schaerfe: plan.breit > 20 ? 512 : 384
+    })];
   }
 
   function schliesse() {
@@ -201,7 +207,7 @@ export function erzeugeTaschen({ gruppe, world, RAPIER, wuerfel, boden, ausblick
       });
       halter.add(netz, huelle, decke, ...(plan.extra || []));
       gruppe.add(halter);
-      offen = { halter, netz, huelle, decke, klumpen, stuecke, plan, haus, nr, etage, fenster: fensterFront(halter, haus, etage, plan) };
+      offen = { halter, netz, huelle, decke, klumpen, stuecke, plan, haus, nr, etage, fenster: fensterFront(halter, haus, nr, etage, plan) };
       const ziel = plan.stellen.find(p => p.art === bei) || plan.stellen[0];
       const richtung = ziel.z > haus.z ? -1 : 1;
       return { x: ziel.x, y: HOCH, z: ziel.z + richtung * (ziel.art === "hoch" ? 1.15 : 0.6), blickt: richtung < 0 ? 0 : Math.PI, zimmer: plan.zimmer };
