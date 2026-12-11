@@ -245,6 +245,7 @@ export function erzeugeImmobilien({ haeuser, gruppe, schild, boden, taschen }) {
 
   return {
     orte,
+    meins: gehoert,
     vorDerTuer(id) {
       const ort = orte.find(o => o.w.id === id);
       return ort && { ...vorTuer(ort.h, 4.5), gier: ort.h.vorne > 0 ? 0 : Math.PI };
