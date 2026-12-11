@@ -9,13 +9,15 @@ function knoten(tag, klasse = "", text) {
   return e;
 }
 
-export function erzeugeKarte({ wurzel, quelle, punkte, aendern, ich, andere, stationen }) {
+const LEER = { haeuser: [], marken: [] };
+
+export function erzeugeKarte({ wurzel, quelle, punkte, aendern, ich, andere, stationen, orte = () => LEER }) {
   const mini = knoten("canvas", "miniKarte");
   mini.width = mini.height = 220;
   mini.title = L("Karte öffnen", "Open map");
   mini.tabIndex = 0;
   wurzel.append(mini);
-  let nahStufe = 3, gross = null, mitte = null, uhr = 1;
+  let nahStufe = 3, gross = null, mitte = null, uhr = 1, vonHand = false;
 
   function male(c, zentrum, halb, voll) {
     const g = c.getContext("2d");
@@ -29,6 +31,53 @@ export function erzeugeKarte({ wurzel, quelle, punkte, aendern, ich, andere, sta
     }
     g.font = `${voll ? 14 : 12}px system-ui, sans-serif`;
     g.textAlign = "center";
+    const rand = 40 / f, sieht = (x, z) => Math.abs(x - zentrum.x) < halb * (b / Math.min(b, h)) + rand && Math.abs(z - zentrum.z) < halb * (h / Math.min(b, h)) + rand;
+    const { haeuser, marken } = orte();
+    if (f > 0.22) {
+      g.strokeStyle = "#00000055";
+      g.lineWidth = 1;
+      for (const [x, z, hb, ht, farbe] of haeuser) {
+        if (!sieht(x, z)) continue;
+        g.fillStyle = farbe;
+        g.fillRect(px(x - hb / 2), py(z - ht / 2), hb * f, ht * f);
+        if (f > 0.9) g.strokeRect(px(x - hb / 2), py(z - ht / 2), hb * f, ht * f);
+      }
+    }
+    if (f > 0.08) {
+      const gr = voll ? 9 : 7, belegt = [], schilder = [];
+      const frei = (x, y, bx, by, liste) => !liste.some(q => Math.abs(q[0] - x) < (q[2] + bx) && Math.abs(q[1] - y) < (q[3] + by));
+      g.font = `bold ${voll ? 11 : 9}px system-ui, sans-serif`;
+      for (const m of marken) {
+        if (!sieht(m.x, m.z)) continue;
+        const x = px(m.x), y = py(m.z);
+        if (!frei(x, y, gr + 1, gr + 1, belegt)) continue;
+        belegt.push([x, y, gr + 1, gr + 1]);
+        g.fillStyle = m.farbe;
+        g.strokeStyle = "#fff";
+        g.lineWidth = 1.5;
+        g.beginPath();
+        if (m.wohnen) { g.moveTo(x, y - gr - 2); g.lineTo(x + gr, y - 1); g.lineTo(x + gr * 0.75, y + gr); g.lineTo(x - gr * 0.75, y + gr); g.lineTo(x - gr, y - 1); g.closePath(); }
+        else g.arc(x, y, gr, 0, Math.PI * 2);
+        g.fill();
+        g.stroke();
+        g.fillStyle = m.tinte || "#fff";
+        g.fillText(m.zeichen, x, y + (voll ? 4 : 3) + (m.wohnen ? 1 : 0));
+        if (m.wichtig || (voll ? f > 0.6 : f > 1.2)) schilder.push([x, y, m.name]);
+      }
+      g.font = `${voll ? 13 : 10}px system-ui, sans-serif`;
+      g.lineWidth = 3;
+      const tafeln = [];
+      for (const [x, y, name] of schilder) {
+        const lang = g.measureText(name).width / 2 + 3, hy = y - gr - 9;
+        if (!frei(x, hy, lang, 8, tafeln)) continue;
+        tafeln.push([x, hy, lang, 8]);
+        g.strokeStyle = "#0b0f14cc";
+        g.strokeText(name, x, y - gr - 5);
+        g.fillStyle = "#fff";
+        g.fillText(name, x, y - gr - 5);
+      }
+      g.font = `${voll ? 14 : 12}px system-ui, sans-serif`;
+    }
     const liste = punkte();
     if (liste.length) {
       g.strokeStyle = "#ffd43bcc";
@@ -163,8 +212,8 @@ export function erzeugeKarte({ wurzel, quelle, punkte, aendern, ich, andere, sta
   addEventListener("keydown", e => { if (e.key === "Escape" && gross) { e.stopImmediatePropagation(); schliesse(); } }, true);
   mini.onclick = () => oeffne();
   mini.onkeydown = e => { if (e.key === "Enter") oeffne(); };
-  mini.oncontextmenu = e => { e.preventDefault(); nahStufe = (nahStufe + 1) % STUFEN.length; uhr = 1; };
-  mini.onwheel = e => { e.preventDefault(); nahStufe = Math.max(0, Math.min(STUFEN.length - 1, nahStufe + Math.sign(e.deltaY))); uhr = 1; };
+  mini.oncontextmenu = e => { e.preventDefault(); nahStufe = (nahStufe + 1) % STUFEN.length; vonHand = true; uhr = 1; };
+  mini.onwheel = e => { e.preventDefault(); nahStufe = Math.max(0, Math.min(STUFEN.length - 1, nahStufe + Math.sign(e.deltaY))); vonHand = true; uhr = 1; };
 
   return {
     oeffne,
@@ -178,7 +227,7 @@ export function erzeugeKarte({ wurzel, quelle, punkte, aendern, ich, andere, sta
       if (uhr < 0.12) return;
       uhr = 0;
       const i = ich();
-      if (!mini.hidden && i) male(mini, i, STUFEN[nahStufe], false);
+      if (!mini.hidden && i) male(mini, i, STUFEN[!vonHand && orte().dicht?.(i) ? 0 : nahStufe], false);
       if (!gross) return;
       const c = gross.flaeche;
       if (c.width !== c.clientWidth || c.height !== c.clientHeight) { c.width = c.clientWidth; c.height = c.clientHeight; }

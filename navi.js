@@ -51,7 +51,7 @@ export function lichtZahl(v) {
   return `${schreibe(v / 10 ** stufe, 2)} · 10${[...String(stufe)].map(z => HOCH[z]).join("")}`;
 }
 
-export function startNavigation({ spawne, versetze, bodenHoehe, wurzel, hud, scene, world, RAPIER, camera, konto, karten, grafik, entsorge, fahrzeug, plan, figur, modus, andere, meldung, neuStarten }) {
+export function startNavigation({ spawne, versetze, bodenHoehe, wurzel, hud, scene, world, RAPIER, camera, konto, karten, grafik, entsorge, fahrzeug, plan, figur, modus, andere, meldung, neuStarten, orte }) {
   let ap = erzeugeAutopilot();
   const einheiten = new Map();
   const alleAp = () => (einheiten.size ? [...einheiten.values()] : [ap]);
@@ -114,7 +114,8 @@ export function startNavigation({ spawne, versetze, bodenHoehe, wurzel, hud, sce
       return { x: o.x, y: o.y, z: o.z, rx: r[0], rz: r[2] };
     },
     andere,
-    stationen: stationen.liste
+    stationen: stationen.liste,
+    orte
   });
 
   const ziele = () => [
