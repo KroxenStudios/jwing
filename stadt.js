@@ -9,6 +9,8 @@ import { spiegelBild } from "./spiegel.js";
 import { erzeugeFassade } from "./fassade.js";
 import { erzeugeHochbahn } from "./hochbahn.js";
 import { erzeugeAufzug } from "./aufzug.js";
+import { erzeugeAusblick } from "./ausblick.js";
+import { erzeugeImmobilien } from "./immobilien.js";
 
 const NAMEN = { laden: ["Laden", "Shop"], kiosk: ["Kiosk", "Kiosk"], cafe: ["Café", "Café"], baecker: ["Bäckerei", "Bakery"], werkstatt: ["Werkstatt", "Garage"] };
 const L = (de, en) => (window.WG ? WG.L(de, en) : de);
@@ -125,12 +127,14 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
 
   const leben = new THREE.Group();
   wurzel.add(leben);
-  const innen = erzeugeInnen({ gruppe: wurzel, world, RAPIER, haeuser: plan.haeuser, wuerfel, boden, figur });
-  const taschen = erzeugeTaschen({ gruppe: wurzel, world, RAPIER, wuerfel, boden });
+  const ausblick = erzeugeAusblick();
+  const innen = erzeugeInnen({ gruppe: wurzel, world, RAPIER, haeuser: plan.haeuser, wuerfel, boden, figur, ausblick });
+  const taschen = erzeugeTaschen({ gruppe: wurzel, world, RAPIER, wuerfel, boden, ausblick });
   const passanten = erzeugePassanten({ gruppe: leben, bloecke: plan.bloecke });
   const verkehr = erzeugeVerkehr({ gruppe: leben, world, RAPIER, boden });
   const hochbahn = erzeugeHochbahn({ gruppe: wurzel, world, RAPIER, boden, wuerfel });
   const aufzug = erzeugeAufzug();
+  const immobilien = erzeugeImmobilien({ haeuser: plan.haeuser, gruppe: wurzel, schild, boden, taschen });
 
   const hier = new THREE.Vector3();
   const lokal = p => ({ x: p.x, y: p.y - boden, z: p.z });
@@ -177,6 +181,8 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
   function imStock(l, steht) {
     const was = taschen.stelle(l);
     if (!was) return null;
+    const eigen = taschen.plan().aktion;
+    if (eigen) return eigen(was);
     const { haus, nr, etage } = taschen.wo();
     const spitze = haus.etagen - 1;
     const gehe = (text, nach, bei) => ({ text, tu: hilfe => betrete(haus, nr, nach, bei, hilfe) });
@@ -195,6 +201,7 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
 
   return {
     boden,
+    maleAusblick: ausblick.male,
     start: new THREE.Vector3(STADT.x0 - 18, boden, STADT.zufahrtZ + 1.7),
     karte: [
       [mitte.x, mitte.z, STADT.breite, STADT.tiefe, "#4b4f55"],
@@ -213,6 +220,8 @@ export function baueStadt({ gruppe, world, RAPIER, schild, figur, gelaende }) {
       const l = lokal(p);
       const steht = { x: p.x, y: p.y, z: p.z };
       if (taschen.aktiv()) return imStock(l, steht);
+      const daheim = immobilien.aktionBei(l);
+      if (daheim) return daheim;
       const stiege = innen.treppeBei(l);
       if (stiege) {
         const { nr, haus } = stiege;

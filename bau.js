@@ -1,4 +1,6 @@
 
+import { REIFEN, FELGEN_GUETE, FELGE_REGLER, FELGEN_ANTEIL, reifenVon, gueteVon, radHub, istSerienrad, alsSerienrad } from "./reifen.js";
+
 export const ZELLE = 0.5;
 export const BAU_X = 60;
 export const BAU_Z = 60;
@@ -94,6 +96,7 @@ export const TEILE = {
   panzer:   { name: "Panzerblock", art: "bau", faces: ALLE, masse: 150, gruppe: "Struktur", sprengfest: true },
   glas:     { name: "Glas", art: "bau", faces: ALLE, masse: 8, gruppe: "Struktur" },
   halb:     { name: "Stufe (halb)", art: "bau", faces: ALLE, masse: 16, gruppe: "Struktur" },
+  viertel:  { name: "Platte (viertel)", art: "bau", faces: ALLE, masse: 8, gruppe: "Struktur" },
   keil:     { name: "Schräge", art: "bau", faces: ["ny", "pz", "px", "nx"], masse: 16, gruppe: "Struktur" },
   ecke:     { name: "Eckschräge", art: "bau", faces: ["ny", "pz", "px"], masse: 10, gruppe: "Struktur" },
   helium:   { name: "Helium", art: "bau", faces: ALLE, masse: 2, gruppe: "Struktur" },
@@ -171,6 +174,7 @@ const PS_PRO_LEISTUNG = 30;
 
 export function teilMasse(p) {
   const m = TEILE[p.t]?.masse || 0;
+  if (TEILE[p.t]?.rad) return Math.max(2, m + FELGEN_GUETE[gueteVon(p)].masse);
   return p.t === "panzer" ? m * Math.max(20, Math.min(300, p.k?.staerke ?? 100)) / 100 : m;
 }
 export function planMasse(bauplan) {
@@ -190,6 +194,7 @@ export const RAD_GROESSEN = { S: 0.22, M: 0.32, L: 0.45 };
 export const GRENZEN = {
   winkel: [0, 180], schub: [0, 100000], dauer: [0.1, 3600], flaeche: [0, 1000], fov: [1, 170], kapazitaet: [1, 1000000], tempo: [0, 10000],
   reichweite: [0.5, 50], kraft: [0, 100000], ps: [20, 1500], druck: [0.2, 2], regler: [0.2, 3], daempf: [0, 3], neig: [5, 60], quer: [5, 70], kaliber: [25, 155], durchmesser: [25, 155],
+  hoehe: [-8, 25], fspeichen: [1, 30], fwoelbung: [-100, 100], fbreite: [20, 250], fdrall: [-90, 90], fnabe: [10, 70],
   haltekraft: [0, 100000], drehkraft: [0, 100000], staerke: [20, 300], auftrieb: [0, 1000], messweite: [5, 1000], alarm: [0, 1000]
 };
 
@@ -296,6 +301,7 @@ export const PAKET_NAMEN = {
   neon: ["Neon", "Neon"],
   spuren: ["Spuren-Effekte", "Trail effects"],
   gadgets: ["Gadgets", "Gadgets"],
+  raeder: ["Radsätze & Felgen", "Wheel sets & rims"],
   remote: ["Remote Controls", "Remote Controls"],
   farben_gold: ["Gold & Metall", "Gold & metal"],
   farben_tarn: ["Tarnfarben", "Camouflage"],
@@ -306,7 +312,12 @@ const TEIL_PAKET = new Map(Object.entries(PAKET_TEILE).flatMap(([id, t]) => t.ma
 export function paketFilter(plan, besitz, admin = false) {
   if (admin) return { plan, fehlend: [] };
   const fehlend = new Set();
-  const parts = plan.parts.filter(p => {
+  const serie = besitz.has("raeder") ? plan.parts : plan.parts.map(p => {
+    if (!TEILE[p.t]?.rad || istSerienrad(p)) return p;
+    fehlend.add("raeder");
+    return alsSerienrad(p);
+  });
+  const parts = serie.filter(p => {
     const luecke = [TEIL_PAKET.get(p.t), FARBE_PAKET.get(String(p.c).toLowerCase())].filter(id => id && !besitz.has(id));
     luecke.forEach(id => fehlend.add(id));
     return !luecke.length;
@@ -372,6 +383,12 @@ function bereinigeEinstellungen(typ, k, admin = false) {
 
   set("winkel", zahl(k.winkel, ...GRENZEN.winkel));
   set("groesse", ["S", "M", "L"].includes(k.groesse) ? k.groesse : undefined);
+  if (TEILE[typ]?.rad) {
+    set("reifen", Object.hasOwn(REIFEN, k.reifen) ? k.reifen : undefined);
+    set("fguete", Object.hasOwn(FELGEN_GUETE, k.fguete) ? k.fguete : undefined);
+    set("ffarbe", farbe(k.ffarbe));
+    for (const r of ["hoehe", ...FELGE_REGLER.map(f => f[0])]) set(r, zahl(k[r], ...GRENZEN[r]));
+  }
   set("antrieb", typeof k.antrieb === "boolean" ? k.antrieb : undefined);
   set("umkehr", ["auto", "nein", "ja"].includes(k.umkehr) ? k.umkehr : undefined);
   set("farbe", farbe(k.farbe));
@@ -544,15 +561,20 @@ export function bodenAbstand(bauplan, radTiefe = 0) {
     const c = zellMitte(p);
     const def = TEILE[p.t];
     let bottom;
-    if (def.rad) bottom = c[1] - radRadius(p) - radTiefe;
+    if (def.rad) bottom = c[1] - radRadius(p) - radTiefe - radHub(p);
     else bottom = c[1] - ZELLE / 2;
     lowest = Math.min(lowest, bottom);
   }
   return Number.isFinite(lowest) ? -lowest : 0;
 }
 
-export function radRadius(p) {
+export function radMass(p) {
   return RAD_GROESSEN[p.k?.groesse] || (p.t === "rad_bock" ? RAD_GROESSEN.S : RAD_GROESSEN.M);
+}
+
+export function radRadius(p) {
+  const voll = radMass(p);
+  return reifenVon(p) === "keine" && p.t !== "rad_bock" ? voll * FELGEN_ANTEIL : voll;
 }
 
 export function pruefePlatz(bauplan, teil) {

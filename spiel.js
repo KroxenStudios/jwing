@@ -23,7 +23,8 @@ import { zeigeProfil } from "./profil.js";
 import { startRaeume, raumName, raumTitel } from "./raeume.js";
 import { startMessenger } from "./messenger.js";
 import { startRad } from "./rad.js";
-import { startShop } from "./shop.js";
+import { startShop, oeffneShop } from "./shop.js";
+import { zeigeRadwahl } from "./radwahl.js";
 import { haltFrisch } from "./frisch.js";
 import { sitzRechte, filtereEingabe, fremdeEingabe, mischeEingaben } from "./eingabe.js";
 import { messeSensoren, animiereSensoren, erzeugeSensorHud } from "./sensorik.js";
@@ -60,6 +61,7 @@ import { baueGewaesser, gewaesserTakt, tauchDunst } from "./gewaesserbild.js";
 import { ladeFundus } from "./assets/satz.js";
 import { baueStadt } from "./stadt.js";
 import { ebneStadt } from "./stadtboden.js";
+import { ebneRennstrecke, baueRennstrecke } from "./rennstrecke.js";
 import { erzeugeLaeden } from "./laden.js";
 import { erzeugeAufbrechen } from "./aufbrechen.js";
 import { Behaelter, erzeugeInventarUi, hash53, neuerCode, registriere as registriereDinge } from "./inventar.js";
@@ -112,7 +114,7 @@ const TEXTE = {
   "Direkt getroffen": "Direct hit",
   "Dreimal getroffen": "Hit three times",
   "Fahrzeug zerrissen": "Vehicle torn apart",
-  "Block": "Block", "Glas": "Glass","Stufe (halb)": "Slab (half)", "Schräge": "Wedge", "Eckschräge": "Corner wedge", "Sitz": "Seat",
+  "Block": "Block", "Glas": "Glass","Stufe (halb)": "Slab (half)", "Platte (viertel)": "Plate (quarter)", "→ Rennstrecke": "→ Race track", "Schräge": "Wedge", "Eckschräge": "Corner wedge", "Sitz": "Seat",
   "Lenkrad (lenkbar)": "Steerable wheel", "Starres Rad": "Fixed wheel", "Einkaufswagenrad": "Caster wheel",
   "Auspuff": "Exhaust", "Nebelgenerator": "Fog generator", "Triebwerk": "Jet engine", "Raketentriebwerk": "Rocket engine",
   "Tragfläche": "Wing", "Steuerfläche": "Control surface", "Kamera": "Camera", "Fallschirm": "Parachute",
@@ -606,6 +608,7 @@ function baueWelt() {
     if (PLAETZE) { ebneGrundstuecke(WELTDATEN, PLAETZE); setzePlaetze(PLAETZE); }   // jedes grundstück eingeebnet (vor dem gelände)
     else flacheWohngegendAb(WELTDATEN);   // eigene, ebene fläche für die wohngegend, weit weg vom flughafen (vor dem gelände)
     ebneStadt(WELTDATEN);
+    ebneRennstrecke(WELTDATEN);
     wendeGelaendeAn(WELTDATEN, WELT?.gelaende);
     if (WELT?.gelaende || SEEN.length) raeumeUfer(WELTDATEN);
     gelaendeNetz = baueGelaende({ d: WELTDATEN, RAPIER, world, scene, box: statischeBox });
@@ -829,11 +832,13 @@ if (WELTDATEN) meerRand(WELTDATEN);
 baueWelt();
 const meer = WELTDATEN ? baueMeer({ RAPIER, world, scene: heimat, box: statischeBox, schild: textSprite, d: WELTDATEN, hafenName: tr("Hafen") }) : null;
 const STADTTEIL = baueStadt({ gruppe: heimat, world, RAPIER, schild: textSprite, figur: spielfigur, gelaende: WELTDATEN });
+const RENNEN = baueRennstrecke({ gruppe: heimat, world, RAPIER, schild: textSprite, gelaende: WELTDATEN });
 if (WELTDATEN) himmel.setzeKarte(WELTDATEN, {
   inseln: alleInseln(WELTDATEN),
   flaechen: [
     [0, (WELT_N + WELT_S) / 2, WELT_X * 2, WELT_S - WELT_N, "#a9a79f"], [180, -620, 40, 1400, "#34373b"],
     ...STADTTEIL.karte,
+    ...RENNEN.karte,
     ...Array.from({ length: LOT_ANZAHL }, (_, i) => [lotPos(i).x, lotPos(i).z, 12.4 * LOT_K, 12.4 * LOT_K, "#d6d1c7"]),
     ...lotIds().flatMap(i => { const p = hausPos(i); return [[p.x, p.z, 44, 60, "#74b35f"], [p.x, p.z, 16, 12, "#a4533d"]]; })
   ]
@@ -987,7 +992,13 @@ const STADT_HILFE = {
     fuss.yaw = blickt;
   },
   melde: (t, ms) => meldung(t, ms),
-  schon: id => LAEDEN.schonGeholt(id)
+  schon: id => LAEDEN.schonGeholt(id),
+  meinPlan: () => BAU.kompakt(plan),
+  hole(fahrzeug, ort) {
+    planAusKonto(JSON.stringify(fahrzeug));
+    werkstattOrt = { basis: new THREE.Vector3(ort.x, ort.y, ort.z), dreh: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } };
+    if (modus === "bau") wechsleModus();
+  }
 };
 const LAEDEN = erzeugeLaeden({
   inv: INV,
@@ -1061,7 +1072,7 @@ function interagiere() {
     const dran = STADTTEIL.aktionBei(fussRb.translation());
     if (dran) return dran.tu(STADT_HILFE);
     const theke = STADTTEIL.thekeBei(fussRb.translation());
-    if (theke) LAEDEN.oeffne(theke.art);
+    if (theke) LAEDEN.oeffne(theke.art, theke.nr);
     return;
   }
   if (z.art === "tuer") {
@@ -1095,7 +1106,7 @@ if (SEEN.length) seenBild = baueGewaesser(heimat, SEEN);
 let startOrt = "haus";
 try {
   const gemerkt = localStorage.getItem("bastelkarre-startort");
-  if (gemerkt === "parkplatz" || gemerkt === "stadt" || (gemerkt === "hafen" && WELTDATEN)) startOrt = gemerkt;
+  if (gemerkt === "parkplatz" || gemerkt === "stadt" || gemerkt === "strecke" || (gemerkt === "hafen" && WELTDATEN)) startOrt = gemerkt;
 } catch {}
 // steht das eigene haus (der server vergibt es mit dem parkplatz), gilt der ort "haus"; sonst der große parkplatz
 const ortHaus = lot => startOrt === "haus" && HAEUSER.hat(lot);
@@ -1231,6 +1242,11 @@ function planGeaendert(merken = true) {
 
 function paketWarnung(fehlend) {
   if (!fehlend?.length) return;
+  if (fehlend.includes("raeder")) {
+    meldung(EN ? "Wheels reset to standard: the wheel set pack is not yours yet." : "Räder auf Serie gesetzt: dir fehlt noch das Radsatz-Paket.", 7000);
+    fehlend = fehlend.filter(id => id !== "raeder");
+    if (!fehlend.length) return;
+  }
   const namen = fehlend.map(id => (BAU.PAKET_NAMEN[id] || [id, id])[EN ? 1 : 0]).join(", ");
   meldung(EN
     ? `Parts removed: they belong to the pack ${namen}, which you do not own. You can get it in the shop.`
@@ -1599,12 +1615,12 @@ $("#btnUndo").onclick = rueckgaengig;
 $("#btnHangar").onclick = () => document.getElementById("modelleBtn")?.click();
 // der knopf nennt das ziel des nächsten klicks: vom haus zum großen parkplatz, von dort (und vom hafen) zurück zum haus
 const zeigeStartOrt = () => {
-  const ziel = { haus: "→ Großer Parkplatz", parkplatz: WELTDATEN ? "→ Hafen" : "→ Stadt", hafen: "→ Stadt", stadt: "→ Zum Haus" }[startOrt];
+  const ziel = { haus: "→ Großer Parkplatz", parkplatz: WELTDATEN ? "→ Hafen" : "→ Stadt", hafen: "→ Stadt", stadt: "→ Rennstrecke", strecke: "→ Zum Haus" }[startOrt];
   $("#startTxt").textContent = tr(ziel);
 };
 $("#btnStart").hidden = false;
 $("#btnStart").onclick = () => {
-  startOrt = { haus: "parkplatz", parkplatz: WELTDATEN ? "hafen" : "stadt", hafen: "stadt", stadt: "haus" }[startOrt];
+  startOrt = { haus: "parkplatz", parkplatz: WELTDATEN ? "hafen" : "stadt", hafen: "stadt", stadt: "strecke", strecke: "haus" }[startOrt];
   try { localStorage.setItem("bastelkarre-startort", startOrt); } catch {}
   zeigeStartOrt();
   wechsleBauort();
@@ -2084,6 +2100,7 @@ function zeigeInspector() {
       regler("Kraft", "kraft", 1, 1000, 1, " kN");
       break;
   }
+  if (gleich && def.rad) zeigeRadwahl({ box: inspInhalt, feld, p, ziele, plan, aendern, frei: istAdminKonto || Konto.hatPaket("raeder"), zumShop: () => oeffneShop() });
 
   if (gleich && BESCHRIFTBAR.includes(p.t)) {
     const eingabe = document.createElement("input");
@@ -3503,6 +3520,9 @@ function startBasis(lot, lift) {
     werkstattOrt = null;
     return { basis: hier.basis.setY(hier.basis.y + lift), dreh: hier.dreh };
   }
+  if (!fightAktiv() && startOrt === "strecke") {
+    return { basis: RENNEN.start.clone().add(new THREE.Vector3(-(lot % 3) * 9, lift, 0)), dreh: { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } };
+  }
   if (!fightAktiv() && startOrt === "stadt") {
     const platz = STADTTEIL.start.clone().add(new THREE.Vector3(-(lot % 5) * 6, lift, 0));
     return { basis: platz, dreh: { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } };
@@ -4176,6 +4196,25 @@ function auspuffFeuer(wo, richtung, art, tempo) {
   tmpVel.copy(richtung).multiplyScalar((blau ? 1.8 : art.blau ? 6.5 : 4.5) + Math.random() * 2.5 * tempo).add(new THREE.Vector3(zuf(0.7), zuf(0.5), zuf(0.7)));
   const gross = (blau ? 0.18 : 0.22) + 0.2 * art.staerke;
   feuer.emit(wo, tmpVel, tmpFarbe.setHSL(farbton, 1, blau ? 0.42 : 0.4 + Math.random() * 0.12), gross, 0.05, (blau ? 0.09 : 0.18) + Math.random() * 0.14 * art.staerke, blau ? 0.85 : 0.68);
+}
+
+function rennWagen(veh) {
+  const sitz = veh && PH.sitzKoerper(veh);
+  if (!sitz) return null;
+  veh.nase ??= Math.max(0, ...sitz.parts.map(i => BAU.zellMitte(veh.plan.parts[i]).reduce((s, w, a) => s + (w - sitz.ursprung[a]) * veh.vorwaerts[a], 0))) + BAU.ZELLE / 2;
+  return { ort: sitz.rb.translation(), tempo: Math.abs(PH.tempo(veh)), nase: veh.nase };
+}
+
+function sprueheFunken(veh) {
+  const topf = veh.funkenFlug;
+  if (!topf?.length) return;
+  feuer.mit = null;
+  for (const { ort, tempo, staerke } of topf.splice(0)) {
+    for (let n = 2 + Math.round(staerke * 7); n > 0; n--) {
+      tmpVel.set(tempo[0] * (0.25 + Math.random() * 0.4) + zuf(3), 0.6 + Math.random() * 3 * staerke, tempo[2] * (0.25 + Math.random() * 0.4) + zuf(3));
+      feuer.emit(tmpV.set(ort[0] + zuf(0.15), ort[1], ort[2] + zuf(0.15)), tmpVel, tmpFarbe.setHSL(0.07 + Math.random() * 0.07, 1, 0.55 + Math.random() * 0.35), 0.07, 0.015, 0.2 + Math.random() * 0.45, 1, -9);
+    }
+  }
 }
 
 function emitEffekte(besitzer, planX, grafik, fx, dt, fahrt = null) {
@@ -5663,6 +5702,7 @@ function schleife(zeit) {
     if (knopfText.textContent !== txt) knopfText.textContent = txt;
   }
   if (schritte === 4) akku = 0;
+  RENNEN.takt(schritte * PH.PHYSIK_TAKT, lage.welt === "erde" && modus === "fahr" && !fightAktiv() && lenkt() ? rennWagen(meinFahrzeug) : null);
 
   for (const p of pylonen) {
     p.mesh.position.copy(p.rb.translation());
@@ -5682,6 +5722,7 @@ function schleife(zeit) {
     letzterRadZustand = PH.radZustand(meinFahrzeug, dt);
     setzeRaeder(meineGrafik, letzterRadZustand);
     zeichneSpuren(letzterRadZustand);
+    sprueheFunken(meinFahrzeug);
     setzeKlappen(meineGrafik, plan, meinFahrzeug.fx);
     setzeRotoren(meineGrafik, meinFahrzeug.fx, dt);
 
@@ -5810,6 +5851,7 @@ function schleife(zeit) {
   }
   aktualisiereZiel();
   klangTakt(ein, dt);
+  if (lage.welt === "erde") STADTTEIL.maleAusblick(renderer, scene, camera);
   zeichne();
   entwickle();
   camera.position.copy(kameraRuhig);
