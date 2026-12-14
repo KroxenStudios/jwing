@@ -5287,7 +5287,13 @@ function serverZustand(p) {
       } else a.zug = null;
     }
   }
-  if (Array.isArray(p.g)) for (const i of p.g) if (v.gelenke[i]) v.gelenke[i].aktiv = false;
+  if (Array.isArray(p.g)) {
+    for (const i of p.g) {
+      if (!Number.isInteger(i) || i < 0) continue;
+      const gelenk = v.gelenke[i];
+      if (gelenk) gelenk.aktiv = false;
+    }
+  }
   const sp = Array.isArray(p.sp) ? p.sp : [];
   const eigene = new Set();
   const reihe = v.sprengReihe;
