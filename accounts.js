@@ -5,7 +5,20 @@ const L = (de, en) => (window.WG ? WG.L(de, en) : de);
 const LOOK_FELDER = ["kleidung", "frisur", "haar", "haut", "koerper", "mund"];
 const HOST = "krox-accounts.kroxenstudios.workers.dev";
 const params = new URLSearchParams(location.search);
-const BASE = params.get("accounts") || (location.port === "8787" || location.port === "8799" ? `${location.protocol}//${location.hostname}:8799` : `https://${HOST}`);
+function gueltigeAccountsBasis(raw) {
+  if (!raw) return null;
+  try {
+    const u = new URL(raw);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+    if (u.hostname === HOST) return u.origin;
+    if ((u.hostname === "localhost" || u.hostname === "127.0.0.1") && u.port === "8799") return u.origin;
+    return null;
+  } catch {
+    return null;
+  }
+}
+const accountsBasis = gueltigeAccountsBasis(params.get("accounts"));
+const BASE = accountsBasis || (location.port === "8787" || location.port === "8799" ? `${location.protocol}//${location.hostname}:8799` : `https://${HOST}`);
 const TOKEN_KEY = "krox-token", USER_KEY = "krox-user", SYNC_KEY = "krox-sync";
 
 const REF_KEY = "krox-ref";
