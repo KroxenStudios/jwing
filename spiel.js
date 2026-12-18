@@ -61,6 +61,7 @@ import { baueGewaesser, gewaesserTakt, tauchDunst } from "./gewaesserbild.js";
 import { baueStrassen } from "./strassenbild.js";
 import { ebneStrassen } from "./strassenebene.js";
 import { markiereBoeden } from "./bodenstoffe.js";
+import { wirbleAuf } from "./fahrstaub.js";
 import { ebneHausAssets, hausDefs } from "./hausasset.js";
 import { erzeugeAufbrechen } from "./aufbrechen.js";
 import { ladeFundus } from "./assets/satz.js";
@@ -5569,13 +5570,15 @@ const SPUR_MAX = 700;
 const spurPos = new Float32Array(SPUR_MAX * 4 * 3);
 const spurGeo = new THREE.BufferGeometry();
 spurGeo.setAttribute("position", new THREE.BufferAttribute(spurPos, 3).setUsage(THREE.DynamicDrawUsage));
+const spurTon = new Float32Array(SPUR_MAX * 4 * 3);
+spurGeo.setAttribute("color", new THREE.BufferAttribute(spurTon, 3).setUsage(THREE.DynamicDrawUsage));
 {
   const idx = [];
   for (let i = 0; i < SPUR_MAX; i++) { const b = i * 4; idx.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); }
   spurGeo.setIndex(idx);
 }
 const spurMesh = new THREE.Mesh(spurGeo, new THREE.MeshBasicMaterial({
-  color: 0x000000, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
+  vertexColors: true, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2
 }));
 spurMesh.frustumCulled = false;
 spurMesh.renderOrder = 1;
@@ -5610,8 +5613,10 @@ function zeichneSpuren(zustand) {
       spurPos[b + k * 3 + 1] = e[1] + s.n[1] * o;
       spurPos[b + k * 3 + 2] = e[2] + s.n[2] * o;
     });
+    for (let k = 0; k < 4; k++) spurTon.set(s.farbe || [0, 0, 0], b + k * 3);
     spurNext = (spurNext + 1) % SPUR_MAX;
     spurGeo.attributes.position.needsUpdate = true;
+    spurGeo.attributes.color.needsUpdate = true;
   }
   for (const k of [...spurLetzte.keys()]) if (!aktiv.has(k)) spurLetzte.delete(k);
 }
@@ -5862,6 +5867,7 @@ function schleife(zeit) {
     });
     letzterRadZustand = PH.radZustand(meinFahrzeug, dt);
     setzeRaeder(meineGrafik, letzterRadZustand);
+    wirbleAuf(letzterRadZustand, dt, rauch, { daten: WELTDATEN, strassen: WELT?.strassen, hoehe: bodenHoehe, fremd: lage.welt !== "erde" });
     zeichneSpuren(letzterRadZustand);
     sprueheFunken(meinFahrzeug);
     setzeKlappen(meineGrafik, plan, meinFahrzeug.fx);
