@@ -1212,10 +1212,10 @@ let strassenBild = WELT?.strassen?.length ? baueStrassen(heimat, WELT.strassen, 
 
 // ort des fahrzeugs: haus (standard: kleiner parkplatz vor dem eigenen haus in der wohngegend), parkplatz (der große auf
 // dem flugplatz) oder hafen. der knopf im baupanel wechselt den ort; gebaut wird dort, wo auch gestartet wird
-let startOrt = "haus";
+let startOrt = "parkplatz";
 try {
   const gemerkt = localStorage.getItem("bastelkarre-startort");
-  if (gemerkt === "parkplatz" || gemerkt === "bahn" || gemerkt === "stadt" || gemerkt === "strecke" || (gemerkt === "hafen" && WELTDATEN)) startOrt = gemerkt;
+  if (gemerkt === "haus" || gemerkt === "parkplatz" || gemerkt === "bahn" || gemerkt === "stadt" || gemerkt === "strecke" || (gemerkt === "hafen" && WELTDATEN)) startOrt = gemerkt;
 } catch {}
 // steht das eigene haus (der server vergibt es mit dem parkplatz), gilt der ort "haus"; sonst der große parkplatz
 const ortHaus = lot => startOrt === "haus" && HAEUSER.hat(lot);
