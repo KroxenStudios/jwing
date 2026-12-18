@@ -5452,11 +5452,8 @@ function serverZustand(p) {
     }
   }
   if (Array.isArray(p.g)) {
-    for (const i of p.g) {
-      if (!Number.isInteger(i) || i < 0) continue;
-      const gelenk = v.gelenke[i];
-      if (gelenk) gelenk.aktiv = false;
-    }
+    const gerissen = new Set(p.g);
+    v.gelenke.forEach((gelenk, nr) => { if (gerissen.has(nr)) gelenk.aktiv = false; });
   }
   const sp = Array.isArray(p.sp) ? p.sp : [];
   const eigene = new Set();
