@@ -58,12 +58,16 @@ import { erzeugeWeltEditor } from "./welteditor.js";
 import { holeGelaende, holeKarte, sichereKarte as sichereWelt, kartenStaende } from "./weltdienst.js";
 import { erzeugeEinstellungen } from "./einstellungen.js";
 import { baueGewaesser, gewaesserTakt, tauchDunst } from "./gewaesserbild.js";
+import { baueStrassen } from "./strassenbild.js";
+import { ebneStrassen } from "./strassenebene.js";
+import { markiereBoeden } from "./bodenstoffe.js";
+import { ebneHausAssets, hausDefs } from "./hausasset.js";
+import { erzeugeAufbrechen } from "./aufbrechen.js";
 import { ladeFundus } from "./assets/satz.js";
 import { baueStadt } from "./stadt.js";
 import { ebneStadt } from "./stadtboden.js";
 import { ebneRennstrecke, baueRennstrecke } from "./rennstrecke.js";
 import { erzeugeLaeden } from "./laden.js";
-import { erzeugeAufbrechen } from "./aufbrechen.js";
 import { Behaelter, erzeugeInventarUi, hash53, neuerCode, registriere as registriereDinge } from "./inventar.js";
 import { erzeugeDingEditor } from "./dingeditor.js";
 
@@ -287,20 +291,22 @@ const TEXTE = {
   "Offline – du kannst trotzdem bauen und fahren": "Offline – you can still build and drive",
   "frei": "free", "Aussteigen (X)": "Get out (X)", "Einsteigen (X)": "Get in (X)", "schwerelos": "weightless", "Weltraum": "space", "Mond": "Moon",
   "Losfahren": "Drive", "Zum Parkplatz": "To parking lot", "zurück": "back", "KAMERA": "CAMERA", "Gast": "Guest",
-  "Startbahn · 1,4 km": "Runway · 1.4 km", "Start: Parkplatz": "Start: parking lot", "Start: Hafen": "Start: harbour", "Start: Haus": "Start: house", "Haus bauen (Editor)": "Build a house (editor)", "Haus gewählt": "House chosen", "Inventar (I)": "Inventory (I)", "Abgeschlossen – dir fehlt der Hausschlüssel": "Locked – you need the house key", "Abgeschlossen – du brauchst den Autoschlüssel": "Locked – you need the car key", "Kein Autoschlüssel im Inventar: du stehst neben dem abgeschlossenen Fahrzeug": "No car key in your inventory: you stand next to the locked vehicle", "Hausschlüssel im Inventar": "House key in your inventory", "Ersatzschlüssel gemacht": "Spare key made", "Keine Antwort vom Server": "No answer from the server", "Hier wohnt gerade niemand": "Nobody lives here right now", "Truhe": "Chest", "Briefkasten": "Mailbox", "Tür schließen (E)": "Close door (E)", "Innentür öffnen (E)": "Open inner door (E)", "Tür aufschließen (E)": "Unlock door (E)", "Tür: abgeschlossen": "Door: locked", "Klappe öffnen / schließen (E)": "Open / close hatch (E)", "Truhe öffnen (E)": "Open chest (E)", "Briefkasten öffnen (E)": "Open mailbox (E)", "Inventar voll": "Inventory full", "→ Großer Parkplatz": "→ Big parking lot", "→ Zum Haus": "→ Back to the house", "→ Hafen": "→ Harbour", "→ Stadt": "→ Downtown", "Einkaufen (E)": "Shop (E)", "Das Schloss klemmt noch, kurz warten": "The lock is still jammed, wait a moment", "Dein Fahrzeug hat keinen Tank": "Your vehicle has no tank", "Vollgetankt": "Tank filled", "Geht nur auf der Erde, nicht im Kampf": "Only on Earth, not during a fight", "Vor deiner Haustür": "At your front door", "Rennstrecke": "Race track", "Gerade gibt es nichts zu reparieren": "Nothing to repair right now", "Fahrzeug repariert": "Vehicle repaired", "Hauptmenü": "Main menu", "Start: Flugplatz": "Start: airfield", "Öffnen / Schließen (E)": "Open / close (E)", "Hafen": "Harbour",
+  "Startbahn · 1,4 km": "Runway · 1.4 km", "Start: Parkplatz": "Start: parking lot", "Start: Hafen": "Start: harbour", "Start: Haus": "Start: house", "Haus bauen (Editor)": "Build a house (editor)", "Haus gewählt": "House chosen", "Inventar (I)": "Inventory (I)", "Abgeschlossen – dir fehlt der Hausschlüssel": "Locked – you need the house key", "Abgeschlossen – du brauchst den Autoschlüssel": "Locked – you need the car key", "Kein Autoschlüssel im Inventar: du stehst neben dem abgeschlossenen Fahrzeug": "No car key in your inventory: you stand next to the locked vehicle", "Hausschlüssel im Inventar": "House key in your inventory", "Ersatzschlüssel gemacht": "Spare key made", "Keine Antwort vom Server": "No answer from the server", "Hier wohnt gerade niemand": "Nobody lives here right now", "Truhe": "Chest", "Briefkasten": "Mailbox", "Tür schließen (E)": "Close door (E)", "Innentür öffnen (E)": "Open inner door (E)", "Tür aufschließen (E)": "Unlock door (E)", "Tür: abgeschlossen": "Door: locked", "Tür aufbrechen (E)": "Break door open (E)", "Das Schloss klemmt noch, kurz warten": "The lock is still jammed, wait a moment", "Klappe öffnen / schließen (E)": "Open / close hatch (E)", "Truhe öffnen (E)": "Open chest (E)", "Briefkasten öffnen (E)": "Open mailbox (E)", "Inventar voll": "Inventory full", "→ Großer Parkplatz": "→ Big parking lot", "→ Zum Haus": "→ Back to the house", "→ Hafen": "→ Harbour", "Hauptmenü": "Main menu", "Start: Flugplatz": "Start: airfield", "Öffnen / Schließen (E)": "Open / close (E)", "Hafen": "Harbour", "→ Stadt": "→ Downtown", "Einkaufen (E)": "Shop (E)", "Dein Fahrzeug hat keinen Tank": "Your vehicle has no tank", "Vollgetankt": "Tank filled", "Geht nur auf der Erde, nicht im Kampf": "Only on Earth, not during a fight", "Vor deiner Haustür": "At your front door", "Rennstrecke": "Race track", "Gerade gibt es nichts zu reparieren": "Nothing to repair right now", "Fahrzeug repariert": "Vehicle repaired",
   "Weltrand: du tauchst auf der anderen Seite auf": "World edge: you reappear on the other side",
   "Kart": "Kart", "Dragster": "Dragster", "Einkaufswagen": "Shopping cart", "Geländewagen": "Off-roader",
   "Flugzeug": "Plane", "Kranwagen": "Crane truck", "Zugmaschine mit Anhänger": "Truck with trailer",
   "Vorlage laden …": "Load a preset …", "Vorlage": "Preset",
   "Reisebus": "Coach", "Raumrakete": "Space rocket", "Propellerflugzeug": "Propeller plane", "Feuerwehrauto": "Fire truck",
   "Propeller-Buggy": "Propeller buggy", "Zug mit zwei Wagen": "Train with two cars",
-  "Scheinwerfer": "Headlight", "Leiter": "Ladder", "Propellermotor": "Propeller engine", "Treibstofftank": "Fuel tank",
+  "Scheinwerfer": "Headlight", "Licht": "Light", "Leiter": "Ladder", "Propellermotor": "Propeller engine", "Treibstofftank": "Fuel tank",
   "Gashebel +": "Throttle +", "Gashebel −": "Throttle −",
   "Max. Fluggeschwindigkeit": "Max. airspeed", "Kapazität": "Capacity", "Verbrauch": "Fuel use",
   "Treibstoffverbrauch an/aus": "Fuel use on/off", "Treibstoffverbrauch an": "Fuel use on",
   "Treibstoffverbrauch aus (unbegrenzt)": "Fuel use off (unlimited)", "Tank leer": "Tank empty", "Kein Tank verbunden": "No tank connected", "Treibstoff": "Fuel", "Tank": "Tank",
   "Leuchtet nach vorn (in Richtung der Linse). Die Taste schaltet ihn an und aus.":
     "Shines forward (in the direction of the lens). The key switches it on and off.",
+  "Weiches, schwaches Licht für Innenräume, Kabinen und Lagerräume. Leuchtet in einem weiten Kegel in Richtung der Linse, nur wenige Meter weit. Die Taste schaltet es an und aus.":
+    "Soft, weak light for interiors, cabins and storage rooms. Shines in a wide cone along the lens direction, only a few metres far. The key switches it on and off.",
   "Zu Fuß hochklettern: W/S an der Leiter, Leertaste springt ab. Mehrere Leitern übereinander ergeben eine lange Leiter (R/T dreht sie).":
     "Climb on foot: W/S at the ladder, Space jumps off. Several ladders stacked make a long ladder (R/T rotates it).",
   "Schiebt wie ein Propeller: Die Gashebel-Tasten stellen die Leistung ein und sie bleibt eingestellt. Der Schub sinkt in dünner Luft; im Weltraum gibt es keinen.":
@@ -669,8 +675,11 @@ function baueWelt() {
     else flacheWohngegendAb(WELTDATEN);   // eigene, ebene fläche für die wohngegend, weit weg vom flughafen (vor dem gelände)
     ebneStadt(WELTDATEN);
     ebneRennstrecke(WELTDATEN);
+    if (WELT?.assets?.some(a => a.k === "haus")) ebneHausAssets(WELTDATEN, WELT.assets, WELT_HAUS_DEFS);
+    if (WELT?.strassen?.length) ebneStrassen(WELTDATEN, WELT.strassen);
     wendeGelaendeAn(WELTDATEN, WELT?.gelaende);
     if (WELT?.gelaende || SEEN.length) raeumeUfer(WELTDATEN);
+    markiereBoeden(WELTDATEN, WELT?.boeden);
     gelaendeNetz = baueGelaende({ d: WELTDATEN, RAPIER, world, scene, box: statischeBox });
   } else {
   const wt = wiesenTextur();
@@ -869,6 +878,7 @@ await window.LADE?.stufe(0.65, "Welt wird aufgebaut", "Building the world");
 const PLAETZE = WELT?.plaetze.length && WELTDATEN ? WELT.plaetze : null;
 const SEEN = WELT?.gewaesser || [];
 const teichBei = (x, z) => (lage.welt === "erde" && SEEN.length ? seeBei(SEEN, x, z) : null);
+const WELT_HAUS_DEFS = hausDefs(WELT?.haeuser);
 await ladeFundus((WELT?.assets || []).filter(a => a.k === "mod").map(a => a.t));
 let dinge = WELT?.gegenstaende;
 try {
@@ -967,6 +977,7 @@ const HAUSWAHL = erzeugeHausWahl({
   waehleLot: lot => { if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "waehleLot", lot })); },
   presets: ladePresets,
   waehlePreset: doc => setzeEigenesHaus(doc),
+  download: { erlaubt: () => Konto.istAdmin(), speichere: doc => HE.dateiSpeichern(doc) },
   en: () => window.WG?.lang === "en",
   varianten: HAUS_DEFS,
   aktuell: () => hausWahlV,
@@ -1018,7 +1029,7 @@ const hatAutoSchluessel = hash => INV.hatSchluessel("autoschluessel", hash);
 const hatHausSchluessel = lot => INV.hatSchluessel("hausschluessel", HAEUSER.haus(lot)?.hash || "");
 const hausCode = lot => INV.slots.find(g => g && g.id === "hausschluessel" && g.d.lot === lot)?.d.code;
 // darf man in das fahrzeug von o ("ich" oder die id eines anderen)? sonst abgeschlossen
-const autoOffen = o => fightAktiv() || !!dauerId(o) || (o === "ich" ? hatAutoSchluessel(autoHash) : hatAutoSchluessel(andere.get(String(o))?.fh));
+const autoOffen = o => fightAktiv() || !!dauerId(o) || (o === "ich" ? hatAutoSchluessel(autoHash) : hatAutoSchluessel(andere.get(String(o))?.fh) || !!andere.get(String(o))?.ao);
 
 let kisteWarte = null;
 function kisteAnfrage(msg) {
@@ -1032,15 +1043,10 @@ function kisteAnfrage(msg) {
   });
 }
 let werkstattOrt = null;
-const SCHLOSS = erzeugeAufbrechen({
-  klang: name => TON.effekt(name),
-  beiStart: () => { gedrueckt.clear(); touchGedrueckt.clear(); joyX = joyY = 0; },
-  beiEnde: () => { gedrueckt.clear(); touchGedrueckt.clear(); }
-});
 const STADT_HILFE = {
   knacke(id, danach, stufe) {
-    if (SCHLOSS.aktiv()) return;
-    if (!SCHLOSS.start(id, ok => ok && danach(), stufe)) {
+    if (AUFBRECHEN.aktiv()) return;
+    if (!AUFBRECHEN.start(id, ok => ok && danach(), stufe)) {
       TON.effekt("gesperrt");
       meldung(tr("Das Schloss klemmt noch, kurz warten"));
     }
@@ -1121,9 +1127,47 @@ const INV_UI = erzeugeInventarUi({
 async function oeffneKiste(lot, k) {
   const r = await kisteAnfrage({ lot, k, op: "zeige", code: hausCode(lot) });
   if (!r) return meldung("Keine Antwort vom Server");
-  if (!r.ok) return meldung(r.grund === "abgeschlossen" ? "Abgeschlossen – dir fehlt der Hausschlüssel" : "Hier wohnt gerade niemand");
-  INV_UI.zeigeKiste(lot, k, tr(k === "truhe" ? "Truhe" : "Briefkasten"), Behaelter.aus(r.slots));
+  if (!r.ok) {
+    if (r.grund === "abgeschlossen") return knacke("truhe", { lot }, () => oeffneKiste(lot, k));
+    return meldung("Hier wohnt gerade niemand");
+  }
+  INV_UI.zeigeKiste(lot, k, tr(k === "truhe" ? "Truhe" : "Briefkasten"), Behaelter.aus(r.slots), r.maske ? () => { INV_UI.schliesse(); knacke("brief", { lot }, () => oeffneKiste(lot, k)); } : null);
 }
+let aufbruchWarte = null;
+function aufbruchAnfrage(msg) {
+  return new Promise(res => {
+    if (socket?.readyState !== WebSocket.OPEN) return res(null);
+    aufbruchWarte?.(null);
+    const fertig = r => { clearTimeout(t); if (aufbruchWarte === fertig) aufbruchWarte = null; res(r); };
+    const t = setTimeout(() => fertig(null), 3000);
+    aufbruchWarte = fertig;
+    socket.send(JSON.stringify({ type: "aufbruch", ...msg }));
+  });
+}
+async function knacke(ziel, wer, danach) {
+  if (AUFBRECHEN.aktiv()) return;
+  const id = ziel + (wer.id ?? wer.lot);
+  const st = await aufbruchAnfrage({ ziel, ...wer, op: "start" });
+  if (!st) return meldung("Keine Antwort vom Server");
+  if (!st.ok) { TON.effekt("gesperrt"); return meldung(`Das Schloss klemmt noch, ${st.rest || 20} s warten`); }
+  const geht = AUFBRECHEN.start(id, async ok => {
+    const e = await aufbruchAnfrage({ ziel, ...wer, op: "ende", ok });
+    if (e?.ok) danach();
+  });
+  if (!geht) { TON.effekt("gesperrt"); meldung("Das Schloss klemmt noch, kurz warten"); }
+}
+function autoKnacken(o, danach) {
+  if (o === "ich" || dauerId(o)) return meldung("Abgeschlossen – du brauchst den Autoschlüssel");
+  knacke("auto", { id: idVon(o) }, danach);
+}
+HAEUSER.beiSchalten(m => {
+  if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ type: "tuer", lot: m.lot, i: m.i, auf: m.auf, haus: m.haus, code: hausCode(m.lot) }));
+});
+const AUFBRECHEN = erzeugeAufbrechen({
+  klang: name => TON.effekt(name),
+  beiStart: () => { gedrueckt.clear(); touchGedrueckt.clear(); joyX = joyY = 0; },
+  beiEnde: () => { gedrueckt.clear(); touchGedrueckt.clear(); }
+});
 // benutzen: tür (nur mit hausschlüssel zu öffnen), klappe, truhe oder briefkasten in reichweite
 function interagiere() {
   if (!fussRb || ichSitz || fightAktiv()) return;
@@ -1136,7 +1180,10 @@ function interagiere() {
     return;
   }
   if (z.art === "tuer") {
-    if (z.block.ziel === 0 && !z.block.innen && !hatHausSchluessel(z.lot)) return TON.effekt("gesperrt"), meldung("Abgeschlossen – dir fehlt der Hausschlüssel");
+    if (z.block.ziel === 0 && !z.block.innen && !hatHausSchluessel(z.lot)) {
+      knacke("haus", { lot: z.lot }, () => HAEUSER.schalte(z.block));
+      return;
+    }
     TON.effekt("tuer");
     HAEUSER.schalte(z.block);
   } else if (z.art === "leiter") {
@@ -1158,8 +1205,9 @@ function interagiere() {
 // wohngegend mit straße, gärten, hecken, laternen und nachbarhäusern (wohngegend.js)
 if (PLAETZE) baueGrundstuecke({ scene, world, RAPIER, mat, plaetze: PLAETZE });
 else baueWohngegend({ scene, world, RAPIER, mat });
-let weltAssetGruppe = WELT?.assets.length ? baueWeltAssets(heimat, WELT.assets, bodenHoehe, { RAPIER, world }) : null;
+let weltAssetGruppe = WELT?.assets.length ? baueWeltAssets(heimat, WELT.assets, bodenHoehe, { RAPIER, world }, WELT_HAUS_DEFS) : null;
 if (SEEN.length) seenBild = baueGewaesser(heimat, SEEN);
+let strassenBild = WELT?.strassen?.length ? baueStrassen(heimat, WELT.strassen, bodenHoehe) : null;
 
 // ort des fahrzeugs: haus (standard: kleiner parkplatz vor dem eigenen haus in der wohngegend), parkplatz (der große auf
 // dem flugplatz) oder hafen. der knopf im baupanel wechselt den ort; gebaut wird dort, wo auch gestartet wird
@@ -1721,7 +1769,7 @@ $("#btnLeeren").onclick = () => {
 
 const inspector = $("#inspector");
 const inspInhalt = $("#inspInhalt");
-const BESCHRIFTBAR = ["autopilot", "nox", "nebel", "duese", "rakete", "servo", "mikro", "bruch", "fallschirm", "kamera", "steuerflaeche", "scheinwerfer", "propeller", "explosive",
+const BESCHRIFTBAR = ["autopilot", "nox", "nebel", "duese", "rakete", "servo", "mikro", "bruch", "fallschirm", "kamera", "steuerflaeche", "scheinwerfer", "licht", "propeller", "explosive",
   "unterboden", "strahler", "blinker", "blaulicht", "laser", "konfetti", "rauchwerfer", "fackel", "stoersender", "fernsteuerung", "schild", "feuerloescher"];
 let inspAuswahl = [];
 let tastenWarten = null;
@@ -1969,6 +2017,7 @@ function zeigeInspector() {
       break;
     }
     case "scheinwerfer":
+    case "licht":
       taste("An/Aus", "taste");
       farbe("Lichtfarbe", "farbe");
       break;
@@ -2196,6 +2245,7 @@ function zeigeInspector() {
     fluegel: "Erzeugt Auftrieb und Luftwiderstand, je nach Anstellwinkel zur Anströmung (Strömungsabriss ab ca. 17°). Schräg einbauen (T kippt) oder das Fahrzeug nach oben nicken, damit er trägt. Die Fläche ist die wirksame Auftriebsfläche.",
     steuerflaeche: "Ruder: kippt ihre Hinterkante mit den Tasten. Kanal Nicken = Höhenruder (hinten), Rollen = Querruder (links und rechts gegenläufig!), Gieren = Seitenruder (senkrecht stellen mit T). Hinterkante ist die gelbe Seite.",
     scheinwerfer: "Leuchtet nach vorn (in Richtung der Linse). Die Taste schaltet ihn an und aus.",
+    licht: "Weiches, schwaches Licht für Innenräume, Kabinen und Lagerräume. Leuchtet in einem weiten Kegel in Richtung der Linse, nur wenige Meter weit. Die Taste schaltet es an und aus.",
     leiter: "Zu Fuß hochklettern: W/S an der Leiter, Leertaste springt ab. Mehrere Leitern übereinander ergeben eine lange Leiter (R/T dreht sie).",
     propeller: "Schiebt wie ein Propeller: Die Gashebel-Tasten stellen die Leistung ein und sie bleibt eingestellt. Der Schub sinkt in dünner Luft; im Weltraum gibt es keinen.",
     tank: "Treibstoff für Triebwerke, Propeller und den Fahrmotor (Raketen haben eigenen). Mit Tank geht ohne Treibstoff nichts, ohne Tank ist der Verbrauch aus. K schaltet den Verbrauch aus und an.",
@@ -2729,7 +2779,7 @@ function bauKlick(w) {
   if (!verbunden(p)) meldung("Nicht verbunden: das Teil liegt lose herum");
   planGeaendert();
   TON.effekt("setzen");
-  if (["nebel", "duese", "rakete", "servo", "mikro", "bruch", "fallschirm", "kamera", "steuerflaeche", "scheinwerfer", "propeller", "tank", "explosive",
+  if (["nebel", "duese", "rakete", "servo", "mikro", "bruch", "fallschirm", "kamera", "steuerflaeche", "scheinwerfer", "licht", "propeller", "tank", "explosive",
     "unterboden", "strahler", "blinker", "blaulicht", "laser", "konfetti", "rauchwerfer", "fackel", "stoersender", "fernsteuerung", "schild", "feuerloescher"].includes(p.t)) {
     oeffneInspector(plan.parts.length - 1);
   }
@@ -2947,7 +2997,10 @@ function klickSitz() {
   }
   if (ichSitz && idVon(ichSitz.o) === idVon(best.o) && ichSitz.i === best.teil) return;
   if (sitzBelegt(best.o, best.teil)) return meldung("Der Sitz ist besetzt");
-  if (!autoOffen(best.o)) return meldung("Abgeschlossen – du brauchst den Autoschlüssel");
+  if (!autoOffen(best.o)) {
+    const t = { o: best.o, i: best.teil };
+    return autoKnacken(best.o, () => { setzeIchSitz(t); begruesse(t); });
+  }
   setzeIchSitz({ o: best.o, i: best.teil });
   begruesse({ o: best.o, i: best.teil });
 }
@@ -2964,7 +3017,7 @@ function ausEinsteigen() {
   }
   const s = naechsterSitz();
   if (!s) return meldung("Kein freier Sitz in der Nähe");
-  if (!autoOffen(s.o)) return meldung("Abgeschlossen – du brauchst den Autoschlüssel");
+  if (!autoOffen(s.o)) return autoKnacken(s.o, () => { setzeIchSitz(s); begruesse(s); });
   setzeIchSitz(s);
   begruesse(s);
 }
@@ -3813,6 +3866,7 @@ function baueTastenListe() {
       case "fallschirm": add(p.k.taste, "Fallschirm", p.k.name); break;
       case "kamera": add(p.k.taste, "Kamera", p.k.name); break;
       case "scheinwerfer": add(p.k.taste, "Scheinwerfer", p.k.name); break;
+      case "licht": add(p.k.taste, "Licht", p.k.name); break;
       case "unterboden": add(p.k.taste, "Unterbodenlicht", p.k.name); break;
       case "strahler": add(p.k.taste, "Flutlicht", p.k.name); break;
       case "blinker": add(p.k.taste, "Blinker", p.k.name); break;
@@ -4443,6 +4497,7 @@ function aktualisiereLichter() {
         farbeJetzt = dreh > 0 ? planX.parts[i].k.farbe || "#2f6bff" : "#ff2b2b";
       } else if (typ === "stoersender") helligkeit = 1.5 + 3 * (0.5 + 0.5 * Math.sin(jetzt * 9));
       else if (typ === "fackel") helligkeit = (4 + 3 * Math.random()) * Math.max(0.2, staerke);
+      else if (typ === "licht") helligkeit = 1.4;
       else if (typ === "unterboden") helligkeit = 3;
       else if (typ === "strahler") helligkeit = 3.5;
       if (farbeJetzt) linse.material.emissive.set(farbeJetzt);
@@ -4459,7 +4514,7 @@ function aktualisiereLichter() {
       }
       const dir = new THREE.Vector3(0, 1, 0).transformDirection(e.obj.matrixWorld);
       const form = {
-        strahler: [1.1, 90, 1400], unterboden: [1.3, 9, 450], blaulicht: [1.5, 40, 1100], fackel: [1.5, 70, 2600]
+        strahler: [1.1, 90, 1400], licht: [1.45, 13, 190], unterboden: [1.3, 9, 450], blaulicht: [1.5, 40, 1100], fackel: [1.5, 70, 2600]
       }[typ] || [0.5, 70, 900];
       kandidaten.push({ pos, dir, farbe: farbeJetzt || planX.parts[i]?.k.farbe || "#fff6d0", form: typ === "fackel" ? [form[0], form[1], form[2] * Math.max(0.2, staerke)] : form, d: pos.distanceToSquared(camera.position) });
     }
@@ -4990,6 +5045,12 @@ function empfange(m) {
     case "kiste":
       kisteWarte?.(m);
       break;
+    case "aufbruch":
+      aufbruchWarte?.(m);
+      break;
+    case "einbruch":
+      meldung(m.ziel === "haus" ? "Jemand bricht in dein Haus ein" : "Jemand hat sich an deiner Post oder Truhe zu schaffen gemacht", 4000);
+      break;
     case "hausDoc": {   // das dokument eines selbstgebauten hauses (der server hat es geprüft, wir prüfen noch einmal)
       const d = bereinigeHaus(m.doc);
       if (d) HAEUSER.setzeDoc(Math.max(0, Math.min(39, Number(m.lot) || 0)), d);
@@ -5187,6 +5248,7 @@ function aktualisiereAnderen(id, p) {
   const r = anderer(id);
   const altAcc = r.acc;
   r.acc = typeof p.acc === "string" ? p.acc : null;
+  r.ao = p.ao === 1;
   r.fh = typeof p.fh === "string" ? p.fh : "";   // hash des autoschlüssels seines fahrzeugs
   if (r.planText && (r.acc === BAU.ADMIN_NAME) !== (altAcc === BAU.ADMIN_NAME)) parsePlanAnderer(r);
   const name = String(p.name || "Spieler").slice(0, 20);
@@ -5448,6 +5510,11 @@ function bewegeAndere(jetzt, dt) {
     }
     const k = bis !== von ? THREE.MathUtils.clamp((zeit - von.t) / (bis.t - von.t), 0, 1) : 0;
     const n = Math.min(r.grafik.groups.length, bis.b.length);
+    const spanne = bis.t - von.t;
+    if (spanne > 1 && von.b[0] && bis.b[0]) {
+      const tv = (r.tempo ||= new THREE.Vector3());
+      tv.set(bis.b[0][0] - von.b[0][0], bis.b[0][1] - von.b[0][1], bis.b[0][2] - von.b[0][2]).multiplyScalar(1000 / spanne);
+    }
     for (let i = 0; i < n; i++) {
       const a = von.b[i] || bis.b[i], b = bis.b[i];
       const g = r.grafik.groups[i];
@@ -5762,7 +5829,7 @@ function schleife(zeit) {
     if (dran && hausKnopf.dataset.t !== dran.text) { hausKnopf.dataset.t = dran.text; hausKnopf.textContent = dran.text; }
     if (theke && hausKnopf.dataset.t !== "laden") { hausKnopf.dataset.t = "laden"; hausKnopf.textContent = tr("Einkaufen (E)"); }
     if (nah) {
-      const text = nah.art === "tuer" ? (nah.block.ziel ? "Tür schließen (E)" : nah.block.innen ? "Innentür öffnen (E)" : hatHausSchluessel(nah.lot) ? "Tür aufschließen (E)" : "Tür: abgeschlossen")
+      const text = nah.art === "tuer" ? (nah.block.ziel ? "Tür schließen (E)" : nah.block.innen ? "Innentür öffnen (E)" : hatHausSchluessel(nah.lot) ? "Tür aufschließen (E)" : "Tür aufbrechen (E)")
         : nah.art === "leiter" ? "Leiter besteigen (E)" : nah.art === "klappe" ? "Klappe öffnen / schließen (E)" : nah.art === "truhe" ? "Truhe öffnen (E)" : "Briefkasten öffnen (E)";
       if (hausKnopf.dataset.t !== text) { hausKnopf.dataset.t = text; hausKnopf.textContent = tr(text); }
     }
@@ -5875,7 +5942,7 @@ function schleife(zeit) {
   for (const [id, g] of dauerhaft) emitEffekte("st:" + id, g.plan, g.bild, g.veh.fx, dt);
   if (meinFahrzeug && meineGrafik) emitEffekte("ich", plan, meineGrafik, meinFahrzeug.fx, dt, PH.sitzKoerper(meinFahrzeug)?.rb.linvel());
   for (const r of andere.values()) {
-    if (r.m === "fahr" && r.grafik && r.plan) emitEffekte(r.id, r.plan, r.grafik, r.fx, dt);
+    if (r.m === "fahr" && r.grafik && r.plan) emitEffekte(r.id, r.plan, r.grafik, r.fx, dt, r.tempo || null);
   }
   const schirmeDa = new Set();
   if (meinFahrzeug && meineGrafik) aktualisiereSchirme("ich", plan, meineGrafik, meinFahrzeug.fx, dt, schirmeDa);
@@ -6162,10 +6229,10 @@ const MENUE = startMenue({
     hangar: () => document.getElementById("modelleBtn")?.click(),
     haus: () => HAUSWAHL.oeffne(),
     hausBauen: () => oeffneHausEditor(),
-    istAdmin: () => Konto.istAdmin(),
+    istAdmin: () => Konto.darfSdk(),
     weltEditor: () => oeffneWeltEditor(),
     dingEditor: () => {
-      if (!Konto.istAdmin()) return meldung("Nur das Konto KroxenStudios darf die Welt bearbeiten");
+      if (!Konto.darfSdk()) return meldung("Nur Admin und Entwickler dürfen die Welt bearbeiten");
       MENUE.schliesse();
       INV_UI.schliesse();
       $("#hud").hidden = true;
@@ -6182,7 +6249,7 @@ window.addEventListener("krox-stand", () => MENUE.aktualisiereLogin());
 // welt-editor (nur das admin-konto): fliegende dev-kamera in der echten welt, grundstücke und assets setzen, speichern auf dem konten-server
 let weltEditor = null;
 function oeffneWeltEditor() {
-  if (!Konto.istAdmin()) return meldung("Nur das Konto KroxenStudios darf die Welt bearbeiten");
+  if (!Konto.darfSdk()) return meldung("Nur Admin und Entwickler dürfen die Welt bearbeiten");
   if (!WELTDATEN || !gelaendeNetz) return meldung("Ohne Gelände (welt.json) gibt es keinen Welt-Editor");
   if (modus === "fahr") wechsleModus();
   MENUE.schliesse();
@@ -6196,10 +6263,13 @@ function oeffneWeltEditor() {
       staende: kartenStaende,
       netz: gelaendeNetz,
       gelaende: WELTDATEN,
+      strassenSichtbar: ja => { strassenBild?.weg(); strassenBild = ja && WELT?.strassen?.length ? baueStrassen(heimat, WELT.strassen, bodenHoehe) : null; },
       gewaesserSichtbar: ja => { seenBild?.weg(); seenBild = ja && SEEN.length ? baueGewaesser(heimat, SEEN) : null; },
-      baueAssets: assets => {
+      hausDownload: { erlaubt: () => Konto.istAdmin(), speichere: doc => HE.dateiSpeichern(doc) },
+      hausQuellen: async () => [...(await ladePresets()), ...(meinHausDoc ? [{ name: meinHausDoc.name, doc: meinHausDoc, mein: true }] : [])],
+      baueAssets: (assets, haeuser) => {
         weltAssetGruppe?.removeFromParent();
-        weltAssetGruppe = assets.length ? baueWeltAssets(heimat, assets, bodenHoehe) : null;
+        weltAssetGruppe = assets.length ? baueWeltAssets(heimat, assets, bodenHoehe, null, hausDefs(haeuser)) : null;
         return weltAssetGruppe;
       },
       hauptmenue: () => oeffneHauptmenue()

@@ -744,6 +744,7 @@ export const Konto = {
   anfrage: (m, p, b) => anfrage(m, p, b),
   angemeldet,
   istAdmin: () => verwalter,
+  darfSdk: () => verwalter || stand.dev === "sdk",
   benutzer: () => store.get(USER_KEY),
   plan: () => hooks.getPlan(),
   planSetzen: t => hooks.setPlan(t),

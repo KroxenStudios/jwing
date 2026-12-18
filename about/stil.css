@@ -1,0 +1,156 @@
+:root {
+  color-scheme: dark;
+  --ground: #0b0c0c;
+  --ink: #ecebe6;
+  --hush: #9a9b94;
+  --rule: #262826;
+  --signal: #58c08a;
+  --edge: clamp(16px, 4.5vw, 64px);
+  --wide: "Bahnschrift", "DIN Alternate", "Segoe UI", system-ui, sans-serif;
+}
+
+html[data-theme="canvas"] {
+  color-scheme: light;
+  --ground: #ebe6da;
+  --ink: #25211b;
+  --hush: #5f584d;
+  --rule: #cdc5b3;
+  --signal: #6e5a36;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 64px; }
+
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font: 17px/1.55 "Segoe UI", system-ui, sans-serif;
+}
+
+img { display: block; max-width: 100%; height: auto; }
+figure { margin: 0; }
+a { color: inherit; text-underline-offset: .24em; text-decoration-thickness: 1px; }
+a:hover { color: var(--signal); }
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; }
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 24px;
+  min-height: 60px;
+  padding: 8px var(--edge);
+  background: var(--ground);
+  border-bottom: 1px solid var(--rule);
+}
+
+.brand { font: 600 1.05rem var(--wide); letter-spacing: .04em; text-decoration: none; }
+.brand span { color: var(--signal); }
+
+nav { display: flex; flex-wrap: wrap; gap: clamp(14px, 2.6vw, 34px); font-size: .93rem; }
+nav a { text-decoration: none; color: var(--hush); }
+nav a:hover { color: var(--ink); }
+
+.flip { padding: 0 2px; border: 0; background: none; color: var(--hush); font: inherit; cursor: pointer; }
+.flip:hover { color: var(--ink); }
+
+.intro { padding: clamp(34px, 5.5vw, 76px) var(--edge) clamp(26px, 3.6vw, 52px); }
+
+h1 {
+  max-width: 19ch;
+  margin: 0 0 22px;
+  font: 600 clamp(2.2rem, 5.6vw, 4.6rem)/1.04 var(--wide);
+  text-wrap: balance;
+}
+
+.intro p { max-width: 50ch; margin: 0; color: var(--hush); font-size: 1.12rem; }
+
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; margin: 32px 0 0; }
+
+.go .main {
+  padding: 11px 22px;
+  background: var(--ink);
+  color: var(--ground);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.go .main:hover { background: var(--signal); color: var(--ground); }
+
+.stage img { width: 100%; height: clamp(240px, 56vh, 640px); object-fit: cover; }
+
+.stage figcaption {
+  padding: 11px var(--edge);
+  border-bottom: 1px solid var(--rule);
+  color: var(--hush);
+  font-size: .87rem;
+}
+
+.block {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: 24px 48px;
+  padding: clamp(40px, 6vw, 84px) var(--edge);
+  border-top: 1px solid var(--rule);
+}
+
+.stage + .block { border-top: 0; }
+
+h2 { margin: 0; font: 600 clamp(1.8rem, 3.4vw, 2.7rem)/1.1 var(--wide); letter-spacing: .015em; }
+.state { margin: 8px 0 0; color: var(--signal); font-size: .86rem; }
+.body > p:first-child { max-width: 52ch; margin: 0; font-size: 1.22rem; }
+
+dl {
+  display: grid;
+  grid-template-columns: minmax(9em, 1fr) 3fr;
+  margin: 34px 0 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+dt, dd { margin: 0; padding: 13px 0; border-top: 1px solid var(--rule); }
+dt { padding-right: 16px; font-weight: 600; }
+dt a { text-decoration: none; }
+dd { color: var(--hush); }
+
+.rows { margin: 0; padding: 0; list-style: none; }
+
+.rows li {
+  display: grid;
+  grid-template-columns: minmax(11em, 1fr) 2fr;
+  gap: 4px 16px;
+  padding: 15px 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.rows li:first-child { padding-top: 4px; }
+.rows a { font-weight: 600; }
+.rows span { color: var(--hush); }
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding: 26px var(--edge) 38px;
+  border-top: 1px solid var(--rule);
+  color: var(--hush);
+  font-size: .9rem;
+}
+
+footer p { margin: 0; }
+footer p:last-child { display: flex; flex-wrap: wrap; gap: 8px 24px; }
+
+@media (max-width: 760px) {
+  .block { grid-template-columns: minmax(0, 1fr); }
+  dl, .rows li { grid-template-columns: minmax(0, 1fr); }
+  dd { padding-top: 0; border-top: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}

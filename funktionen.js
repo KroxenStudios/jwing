@@ -6,7 +6,7 @@ const ROLLEN = {
   steuerflaeche: [["regler", "minus", "plus"]],
   bruch: [["ausloeser", "taste"]]
 };
-for (const t of ["scheinwerfer", "unterboden", "strahler", "blinker", "blaulicht", "laser", "stoersender", "nebel"]) ROLLEN[t] = [["schalter", "taste"]];
+for (const t of ["scheinwerfer", "licht", "unterboden", "strahler", "blinker", "blaulicht", "laser", "stoersender", "nebel"]) ROLLEN[t] = [["schalter", "taste"]];
 for (const t of ["konfetti", "rauchwerfer", "fackel", "feuerloescher"]) ROLLEN[t] = [["ausloeser", "taste"]];
 
 export function funktionen(plan) {
