@@ -39,7 +39,6 @@ export function hausPos(lot) {
 export const kleinerPlatz = lot => hausPos(lot).add(new THREE.Vector3(0, 0, KLEIN_VERSATZ));
 // briefkasten am rand des grundstücks (steht für alle zugänglich an der straße; wohngegend.js zeichnet ihn dort)
 export const briefkastenPos = lot => hausPos(lot).add(new THREE.Vector3(7, 0.55, KLEIN_VERSATZ + 14 - 7.4));
-const TUER_AUTO_ZU = 8;   // s: eine geöffnete haustür fällt wieder zu (und ist dann wieder abgeschlossen)
 
 // ---------------------------------------------------------------------------
 // bauvarianten als daten (in hausmaßen, ursprung = mitte am boden):
@@ -307,7 +306,11 @@ export function erzeugeHaeuser({ scene, world, RAPIER, mat, textSprite }) {
     sollV = soll;
     for (const e of liste) {
       const h = haeuser.get(Number(e[0]));
-      if (h) { h.besitzer = e[2] ? 1 : 0; h.hash = typeof e[3] === "string" ? e[3] : ""; }
+      if (!h) continue;
+      h.besitzer = e[2] ? 1 : 0;
+      h.hash = typeof e[3] === "string" ? e[3] : "";
+      const offene = new Set(Array.isArray(e[4]) ? e[4] : []);
+      h.bloecke.forEach((b, i) => { if (b.typ !== "geheim") { const z = offene.has(i) ? 1 : 0; if (b.ziel !== z) { b.ziel = z; b.offenZeit = 0; } } });
     }
     for (const sc of schilder) { sc.belegt.visible = haeuser.has(sc.lot); sc.frei.visible = !haeuser.has(sc.lot); }
   }
@@ -335,8 +338,6 @@ export function erzeugeHaeuser({ scene, world, RAPIER, mat, textSprite }) {
       for (const b of h.bloecke) {
         if (b.typ === "geheim") b.ziel = geheimOffen;
         // haustür: nach einer weile fällt sie zu
-        if (b.typ === "tuer" && b.ziel === 1) { b.offenZeit = (b.offenZeit || 0) + dt; if (b.offenZeit > TUER_AUTO_ZU) b.ziel = 0; }
-        else b.offenZeit = 0;
         if (b.offen === b.ziel) continue;
         const schritt = dt * (b.typ === "geheim" ? 5 : 4);
         setzeBlock(b, b.offen < b.ziel ? Math.min(b.ziel, b.offen + schritt) : Math.max(b.ziel, b.offen - schritt));
@@ -360,7 +361,16 @@ export function erzeugeHaeuser({ scene, world, RAPIER, mat, textSprite }) {
     }
     return best;
   }
-  const schalte = b => { if (b) { b.ziel = b.ziel ? 0 : 1; b.offenZeit = 0; } return !!b; };
+  let melder = null;
+  const schalte = (b, code) => {
+    if (!b) return false;
+    b.ziel = b.ziel ? 0 : 1;
+    for (const h of haeuser.values()) {
+      const i = h.bloecke.indexOf(b);
+      if (i >= 0) { melder?.({ lot: h.lot, i, auf: b.ziel === 1, haus: b.typ === "tuer" && !b.innen, code }); break; }
+    }
+    return true;
+  };
 
   // nächstes ding zum benutzen: tür, klappe, truhe (nur wo ein haus steht) oder briefkasten. { art, lot, block?, d }
   function naechstesZiel(pos, reichweite = 1.6) {
@@ -379,5 +389,5 @@ export function erzeugeHaeuser({ scene, world, RAPIER, mat, textSprite }) {
   }
 
   const alleLeitern = () => { const aus = []; for (const h of haeuser.values()) aus.push(...h.leitern); return aus; };
-  return { alleLeitern, setze, setzeDoc, aktualisiere, naechster, naechstesZiel, schalte, haus: lot => haeuser.get(lot), hat: lot => haeuser.has(lot), anzahl: () => haeuser.size, haeuser };
+  return { alleLeitern, setze, setzeDoc, aktualisiere, naechster, naechstesZiel, schalte, beiSchalten: f => { melder = f; }, haus: lot => haeuser.get(lot), hat: lot => haeuser.has(lot), anzahl: () => haeuser.size, haeuser };
 }

@@ -97,7 +97,7 @@ export function startEntwickler({ hud, bild, kontext }) {
     const name = Konto.angemeldet() ? Konto.benutzer() : null;
     if (name !== fuer) { fuer = name; status = "unbekannt"; gesehen = null; }
     if (!name) { status = "keiner"; return zeichne(); }
-    const vomServer = Konto.stand.dev;
+    const vomServer = Konto.stand.dev === "sdk" ? "ok" : Konto.stand.dev;
     if (!vomServer || vomServer === gesehen) return zeichne();
     gesehen = vomServer;
     setze(vomServer);

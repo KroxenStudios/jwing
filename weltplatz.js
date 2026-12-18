@@ -9,8 +9,11 @@
 // }
 // ohne gespeicherte welt (oder ohne grundstücke) gilt die alte reihe aus 20 grundstücken in der wohngegend (haus.js).
 
+import { bereinigeHaus } from "./hausformat.js";
+
 export const FORMAT = "junkwing-welt";
-export const GRENZEN = { plaetze: 40, assets: 3000, b: [24, 80], t: [40, 120], welt: 20000, deko: 25, baum: 6, groesse: [0.2, 8], seen: 60, ecken: 80, zellen: 40000, gitter: 401 * 401, dinge: 60, toene: 36 };
+export const GRENZEN = { plaetze: 40, assets: 3000, b: [24, 80], t: [40, 120], welt: 20000, deko: 25, baum: 6, groesse: [0.2, 8], seen: 60, ecken: 80, zellen: 40000, gitter: 401 * 401, dinge: 60, toene: 36, strassen: 40, strassePunkte: [2, 60], strasseBreite: [3, 24], boeden: 60, haeuser: 12 };
+export const BODEN = ["gras", "erde", "sand", "kies", "fels", "schnee", "asphalt"];
 
 const zahl = (v, lo, hi, vorgabe) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : vorgabe; };
 const rund = (n, st = 0.1) => Math.round(n / st) * st;
@@ -32,18 +35,29 @@ export function bereinigeWelt(roh) {
     plaetze.push({ id, x: rund(zahl(e.x, -G.welt, G.welt, 0)), z: rund(zahl(e.z, -G.welt, G.welt, 0)), b: Math.round(zahl(e.b, G.b[0], G.b[1], 48)), t: Math.round(zahl(e.t, G.t[0], G.t[1], 72)) });
   }
   plaetze.sort((a, b) => a.id - b.id);
+  const haeuser = [], hausIds = new Set();
+  for (const e of (Array.isArray(d.haeuser) ? d.haeuser : []).slice(0, G.haeuser)) {
+    if (!e || !DINGNAME.test(e.id) || hausIds.has(e.id) || e.id in Object.prototype) continue;
+    const doc = bereinigeHaus(e.doc);
+    if (doc) { haeuser.push({ id: e.id, doc }); hausIds.add(e.id); }
+  }
   const assets = [];
   for (const e of (Array.isArray(d.assets) ? d.assets : []).slice(0, G.assets)) {
-    if (!e || !["deko", "baum", "mod"].includes(e.k)) continue;
-    const t = e.k === "mod" ? String(e.t) : Math.floor(Number(e.t));
-    if (e.k === "mod" ? !ORDNERNAME.test(t) : !(t >= 0 && t < G[e.k])) continue;
+    if (!e || !["deko", "baum", "mod", "haus"].includes(e.k)) continue;
+    const t = e.k === "mod" || e.k === "haus" ? String(e.t) : Math.floor(Number(e.t));
+    if (e.k === "mod" ? !ORDNERNAME.test(t) : e.k === "haus" ? !hausIds.has(t) : !(t >= 0 && t < G[e.k])) continue;
     assets.push({ k: e.k, t, x: rund(zahl(e.x, -G.welt, G.welt, 0)), z: rund(zahl(e.z, -G.welt, G.welt, 0)), y: e.y == null ? null : rund(zahl(e.y, -500, 3000, 0)), r: Math.round(zahl(e.r, 0, 359, 0)), s: rund(zahl(e.s, G.groesse[0], G.groesse[1], 1), 0.05) });
   }
   const aus = { format: FORMAT, v: 1, plaetze, assets };
+  if (haeuser.length) aus.haeuser = haeuser;
   const gewaesser = (Array.isArray(d.gewaesser) ? d.gewaesser : []).slice(0, G.seen).map(putzeSee).filter(Boolean);
   if (gewaesser.length) aus.gewaesser = gewaesser;
   const gelaende = putzeHoehen(d.gelaende);
   if (gelaende.length) aus.gelaende = gelaende;
+  const strassen = (Array.isArray(d.strassen) ? d.strassen : []).slice(0, G.strassen).map(putzeStrasse).filter(Boolean);
+  if (strassen.length) aus.strassen = strassen;
+  const boeden = (Array.isArray(d.boeden) ? d.boeden : []).slice(0, G.boeden).map(putzeBoden).filter(Boolean);
+  if (boeden.length) aus.boeden = boeden;
   const namen = new Set();
   const dinge = (Array.isArray(d.gegenstaende) ? d.gegenstaende : []).slice(0, G.dinge).map(putzeDing).filter(g => g && !namen.has(g.id) && namen.add(g.id));
   if (dinge.length) aus.gegenstaende = dinge;
@@ -63,6 +77,23 @@ function putzeDing(roh) {
   const wort = (v, sonst) => String(v ?? "").replace(/[\u0000-\u001f\u007f<>]/g, "").trim().slice(0, 28) || sonst;
   const de = wort(roh.de, roh.id);
   return { id: roh.id, de, en: wort(roh.en, de), stapel: Math.round(zahl(roh.stapel, 1, 99, 1)), kante, toene: toene.map(t => t.toLowerCase()), punkte: roh.punkte };
+}
+
+function putzeBoden(roh) {
+  if (!roh || !BODEN.includes(roh.m) || !Array.isArray(roh.p)) return null;
+  const ecken = roh.p.slice(0, GRENZEN.ecken)
+    .filter(q => Array.isArray(q) && q.length === 2 && q.every(v => Number.isFinite(Number(v))))
+    .map(q => q.map(v => rund(zahl(v, -GRENZEN.welt, GRENZEN.welt, 0))));
+  return ecken.length < 3 ? null : { m: roh.m, p: ecken };
+}
+
+function putzeStrasse(roh) {
+  if (!roh || !Array.isArray(roh.p)) return null;
+  const punkte = roh.p.slice(0, GRENZEN.strassePunkte[1])
+    .filter(q => Array.isArray(q) && q.length === 2 && q.every(v => Number.isFinite(Number(v))))
+    .map(q => q.map(v => rund(zahl(v, -GRENZEN.welt, GRENZEN.welt, 0))));
+  if (punkte.length < GRENZEN.strassePunkte[0]) return null;
+  return { b: rund(zahl(roh.b, GRENZEN.strasseBreite[0], GRENZEN.strasseBreite[1], 8), 0.5), p: punkte };
 }
 
 function putzeSee(roh) {

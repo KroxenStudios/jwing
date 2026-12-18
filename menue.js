@@ -79,7 +79,7 @@ export function startMenue({ L, konto, aktionen, bereit = true }) {
   kachel(L("Hangar", "Hangar"), L("Deine Fahrzeuge", "Your vehicles"), () => aktionen.hangar());
   kachel(L("Haus wählen", "Choose house"), L("Wo du wohnst", "Where you live"), () => aktionen.haus());
   kachel(L("Haus bauen", "Build a house"), L("Der Haus-Editor", "The house editor"), () => aktionen.hausBauen());
-  const weltKnopf = kachel(L("Welt-Editor", "World editor"), L("Karte, Gelände, Versionen", "Map, terrain, versions"), () => aktionen.weltEditor?.());
+  const weltKnopf = kachel(L("Welt-Editor", "World editor"), L("Karte, Gelände, Straßen, Versionen", "Map, terrain, roads, versions"), () => aktionen.weltEditor?.());
   const dingKnopf = kachel(L("Item-Editor", "Item editor"), L("Gegenstände zeichnen", "Draw items"), () => aktionen.dingEditor?.());
   weltKnopf.hidden = dingKnopf.hidden = true;
   const mehr = el("section", { class: "menueMehr", hidden: true, "aria-label": L("Mehr", "More") }, kacheln);

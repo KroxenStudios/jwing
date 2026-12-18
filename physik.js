@@ -731,6 +731,7 @@ export function steuere(world, veh, eingabe, dt) {
         break;
       }
       case "scheinwerfer":
+      case "licht":
       case "unterboden":
       case "strahler":
       case "blinker":
