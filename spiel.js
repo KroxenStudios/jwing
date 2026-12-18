@@ -5867,7 +5867,7 @@ function schleife(zeit) {
     });
     letzterRadZustand = PH.radZustand(meinFahrzeug, dt);
     setzeRaeder(meineGrafik, letzterRadZustand);
-    wirbleAuf(letzterRadZustand, dt, rauch, { daten: WELTDATEN, strassen: WELT?.strassen, hoehe: bodenHoehe, fremd: lage.welt !== "erde" });
+    wirbleAuf(letzterRadZustand, dt, rauch, { daten: WELTDATEN, szene: scene, hoehe: bodenHoehe, fremd: lage.welt !== "erde" });
     zeichneSpuren(letzterRadZustand);
     sprueheFunken(meinFahrzeug);
     setzeKlappen(meineGrafik, plan, meinFahrzeug.fx);
