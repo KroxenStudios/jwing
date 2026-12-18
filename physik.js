@@ -660,7 +660,8 @@ export function steuere(world, veh, eingabe, dt) {
     else {
       kraft = Math.min(MOTOR_KRAFT * mf * ml, (MOTOR_LEISTUNG * mf * ml) / Math.max(Math.abs(v), 1), fahrzeugMasse(veh) * 14) * gas;
       kraft *= radZug(veh);
-      nachschieben(veh, v, ml, gas, kraft, dt);
+      if (eingabe.bremse && Math.abs(v) < 2.5) kraft = 0;
+      else nachschieben(veh, v, ml, gas, kraft, dt);
     }
   } else if (gas < 0) {
     if (v > 0.8) bremsen = Math.max(bremsen, BREMSE * mf * -gas);
@@ -668,6 +669,9 @@ export function steuere(world, veh, eingabe, dt) {
   } else if (!eingabe.bremse) {
     bremsen = 1.2 * mf;
   }
+
+  const steht = eingabe.bremse && gas > 0.3 && Math.abs(v) < 2.5;
+  veh.durchdreh = steht ? 1 : gas > 0.9 && ml >= 2 && v > -0.5 && v < 8 ? 1 - Math.max(0, v) / 8 : 0;
 
   veh.lenkung += (eingabe.lenk - veh.lenkung) * Math.min(1, dt * 9);
   const lenkTempo = 1 / (1 + Math.abs(v) / 18);
@@ -1665,12 +1669,16 @@ export function radZustand(veh, dt) {
         r.drehung += (sp / r.r) * dt * Math.sign(Math.cos(Math.atan2(vt[0], vt[2]) - r.schwenk) || 1);
         out.push({ teil: r.teil, feder: feder - FEDER_WEG + r.hub, lenk: r.schwenk, dreh: r.drehung });
       } else {
+        const durch = r.antrieb && (!veh.angetrieben.size || veh.angetrieben.has(b.index)) ? veh.durchdreh || 0 : 0;
+        r.leerlauf = (r.leerlauf || 0) + durch * dt * 34;
+        const kontakt = kontaktVon(b, r, rot, durch, veh.vorwaerts);
         out.push({
           teil: r.teil,
           feder: feder - FEDER_WEG + r.hub,
           lenk: b.vc.wheelSteering(r.w) || 0,
-          dreh: (b.vc.wheelRotation(r.w) || 0) * r.achsVz,
-          spur: spurVon(b, r, rot)
+          dreh: (b.vc.wheelRotation(r.w) || 0) * r.achsVz + r.leerlauf,
+          kontakt,
+          spur: spurVon(kontakt)
         });
       }
     }
@@ -1678,18 +1686,20 @@ export function radZustand(veh, dt) {
   return out;
 }
 
-function spurVon(b, r, rot) {
+function kontaktVon(b, r, rot, dreh, nase) {
   const vc = b.vc;
   if (!vc.wheelIsInContact(r.w)) return null;
   const cp = vc.wheelContactPoint(r.w), nw = vc.wheelContactNormal(r.w), ax = vc.wheelAxleCs(r.w);
   if (!cp || !nw || !ax) return null;
-  const v = punktGeschw(b.rb, [cp.x, cp.y, cp.z]);
-  const a = quatRot(rot, [ax.x, ax.y, ax.z]);
-  const seit = Math.abs(dot(v, a));
-  const tempo = Math.hypot(v[0], v[1], v[2]);
-  const stark = Math.min(1, Math.max(0, (seit - 1.0) / 4));
-  if (stark <= 0 || tempo < 1.5) return null;
-  return { p: [cp.x, cp.y, cp.z], n: [nw.x, nw.y, nw.z], t: stark };
+  const a = quatRot(rot, [ax.x, ax.y, ax.z]), n = [nw.x, nw.y, nw.z];
+  return { p: [cp.x, cp.y, cp.z], n, v: punktGeschw(b.rb, [cp.x, cp.y, cp.z]), achse: a, vor: quatRot(rot, nase), dreh };
+}
+
+function spurVon(k) {
+  if (!k) return null;
+  const rutscht = Math.hypot(...k.v) < 1.5 ? 0 : (Math.abs(dot(k.v, k.achse)) - 1) / 4;
+  const stark = Math.min(1, Math.max(0, rutscht, k.dreh * 0.8));
+  return stark > 0 ? { p: k.p, n: k.n, t: stark } : null;
 }
 
 function transpose(m) {
