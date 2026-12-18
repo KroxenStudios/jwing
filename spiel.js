@@ -292,7 +292,7 @@ const TEXTE = {
   "Offline – du kannst trotzdem bauen und fahren": "Offline – you can still build and drive",
   "frei": "free", "Aussteigen (X)": "Get out (X)", "Einsteigen (X)": "Get in (X)", "schwerelos": "weightless", "Weltraum": "space", "Mond": "Moon",
   "Losfahren": "Drive", "Zum Parkplatz": "To parking lot", "zurück": "back", "KAMERA": "CAMERA", "Gast": "Guest",
-  "Startbahn · 1,4 km": "Runway · 1.4 km", "Start: Parkplatz": "Start: parking lot", "Start: Hafen": "Start: harbour", "Start: Haus": "Start: house", "Haus bauen (Editor)": "Build a house (editor)", "Haus gewählt": "House chosen", "Inventar (I)": "Inventory (I)", "Abgeschlossen – dir fehlt der Hausschlüssel": "Locked – you need the house key", "Abgeschlossen – du brauchst den Autoschlüssel": "Locked – you need the car key", "Kein Autoschlüssel im Inventar: du stehst neben dem abgeschlossenen Fahrzeug": "No car key in your inventory: you stand next to the locked vehicle", "Hausschlüssel im Inventar": "House key in your inventory", "Ersatzschlüssel gemacht": "Spare key made", "Keine Antwort vom Server": "No answer from the server", "Hier wohnt gerade niemand": "Nobody lives here right now", "Truhe": "Chest", "Briefkasten": "Mailbox", "Tür schließen (E)": "Close door (E)", "Innentür öffnen (E)": "Open inner door (E)", "Tür aufschließen (E)": "Unlock door (E)", "Tür: abgeschlossen": "Door: locked", "Tür aufbrechen (E)": "Break door open (E)", "Das Schloss klemmt noch, kurz warten": "The lock is still jammed, wait a moment", "Klappe öffnen / schließen (E)": "Open / close hatch (E)", "Truhe öffnen (E)": "Open chest (E)", "Briefkasten öffnen (E)": "Open mailbox (E)", "Inventar voll": "Inventory full", "→ Großer Parkplatz": "→ Big parking lot", "→ Zum Haus": "→ Back to the house", "→ Hafen": "→ Harbour", "Hauptmenü": "Main menu", "Start: Flugplatz": "Start: airfield", "Öffnen / Schließen (E)": "Open / close (E)", "Hafen": "Harbour", "→ Stadt": "→ Downtown", "Einkaufen (E)": "Shop (E)", "Dein Fahrzeug hat keinen Tank": "Your vehicle has no tank", "Vollgetankt": "Tank filled", "Geht nur auf der Erde, nicht im Kampf": "Only on Earth, not during a fight", "Vor deiner Haustür": "At your front door", "Rennstrecke": "Race track", "Gerade gibt es nichts zu reparieren": "Nothing to repair right now", "Fahrzeug repariert": "Vehicle repaired",
+  "Startbahn · 1,4 km": "Runway · 1.4 km", "Start: Parkplatz": "Start: parking lot", "Start: Hafen": "Start: harbour", "Start: Haus": "Start: house", "Haus bauen (Editor)": "Build a house (editor)", "Haus gewählt": "House chosen", "Inventar (I)": "Inventory (I)", "Abgeschlossen – dir fehlt der Hausschlüssel": "Locked – you need the house key", "Abgeschlossen – du brauchst den Autoschlüssel": "Locked – you need the car key", "Kein Autoschlüssel im Inventar: du stehst neben dem abgeschlossenen Fahrzeug": "No car key in your inventory: you stand next to the locked vehicle", "Hausschlüssel im Inventar": "House key in your inventory", "Ersatzschlüssel gemacht": "Spare key made", "Keine Antwort vom Server": "No answer from the server", "Hier wohnt gerade niemand": "Nobody lives here right now", "Truhe": "Chest", "Briefkasten": "Mailbox", "Tür schließen (E)": "Close door (E)", "Innentür öffnen (E)": "Open inner door (E)", "Tür aufschließen (E)": "Unlock door (E)", "Tür: abgeschlossen": "Door: locked", "Tür aufbrechen (E)": "Break door open (E)", "Das Schloss klemmt noch, kurz warten": "The lock is still jammed, wait a moment", "Klappe öffnen / schließen (E)": "Open / close hatch (E)", "Truhe öffnen (E)": "Open chest (E)", "Briefkasten öffnen (E)": "Open mailbox (E)", "Inventar voll": "Inventory full", "→ Großer Parkplatz": "→ Big parking lot", "→ Zum Haus": "→ Back to the house", "→ Hafen": "→ Harbour", "Hauptmenü": "Main menu", "Start: Flugplatz": "Start: airfield", "Öffnen / Schließen (E)": "Open / close (E)", "Hafen": "Harbour", "→ Stadt": "→ Downtown", "Einkaufen (E)": "Shop (E)", "Dein Fahrzeug hat keinen Tank": "Your vehicle has no tank", "Vollgetankt": "Tank filled", "Geht nur auf der Erde, nicht im Kampf": "Only on Earth, not during a fight", "Vor deiner Haustür": "At your front door", "Rennstrecke": "Race track", "Abbrechen": "Cancel", "Stadt": "City", "Haus": "House", "Startbahn": "Runway", "Großer Parkplatz": "Big parking lot", "Hier spawnen": "Spawn here", "Gerade gibt es nichts zu reparieren": "Nothing to repair right now", "Fahrzeug repariert": "Vehicle repaired",
   "Weltrand: du tauchst auf der anderen Seite auf": "World edge: you reappear on the other side",
   "Kart": "Kart", "Dragster": "Dragster", "Einkaufswagen": "Shopping cart", "Geländewagen": "Off-roader",
   "Flugzeug": "Plane", "Kranwagen": "Crane truck", "Zugmaschine mit Anhänger": "Truck with trailer",
@@ -1215,12 +1215,18 @@ let strassenBild = WELT?.strassen?.length ? baueStrassen(heimat, WELT.strassen, 
 let startOrt = "haus";
 try {
   const gemerkt = localStorage.getItem("bastelkarre-startort");
-  if (gemerkt === "parkplatz" || gemerkt === "stadt" || gemerkt === "strecke" || (gemerkt === "hafen" && WELTDATEN)) startOrt = gemerkt;
+  if (gemerkt === "parkplatz" || gemerkt === "bahn" || gemerkt === "stadt" || gemerkt === "strecke" || (gemerkt === "hafen" && WELTDATEN)) startOrt = gemerkt;
 } catch {}
 // steht das eigene haus (der server vergibt es mit dem parkplatz), gilt der ort "haus"; sonst der große parkplatz
 const ortHaus = lot => startOrt === "haus" && HAEUSER.hat(lot);
 const ortK = haus => (haus ? KLEIN_K : LOT_K);
-const ortPos = (lot, haus = ortHaus(lot)) => (haus ? kleinerPlatz(lot) : lotPos(lot));
+let wunschPlatz = null;
+try {
+  const roh = parseInt(localStorage.getItem("bastelkarre-platz"), 10);
+  if (roh >= 0 && roh < LOT_ANZAHL) wunschPlatz = roh;
+} catch {}
+const standPlatz = lot => (lot === meinLot && wunschPlatz !== null ? wunschPlatz : lot);
+const ortPos = (lot, haus = ortHaus(lot)) => (haus ? kleinerPlatz(lot) : lotPos(standPlatz(lot)));
 // stehplatz der figur neben dem fahrzeug (wie bisher in der ecke des parkplatzes)
 const figurStand = (lot, haus = ortHaus(lot)) => ortPos(lot, haus).add(new THREE.Vector3(6.9 * ortK(haus), 0, -6.9 * ortK(haus)));
 
@@ -1730,19 +1736,50 @@ $("#btnKippen").onclick = kippen;
 $("#btnKoerper").onclick = schalteKoerper;
 $("#btnUndo").onclick = rueckgaengig;
 $("#btnHangar").onclick = () => document.getElementById("modelleBtn")?.click();
-// der knopf nennt das ziel des nächsten klicks: vom haus zum großen parkplatz, von dort (und vom hafen) zurück zum haus
+const ORTE = [["haus", "Haus"], ["parkplatz", "Großer Parkplatz"], ["bahn", "Startbahn"], ...(WELTDATEN ? [["hafen", "Hafen"]] : []), ["stadt", "Stadt"], ["strecke", "Rennstrecke"]];
 const zeigeStartOrt = () => {
-  const ziel = { haus: "→ Großer Parkplatz", parkplatz: WELTDATEN ? "→ Hafen" : "→ Stadt", hafen: "→ Stadt", stadt: "→ Rennstrecke", strecke: "→ Zum Haus" }[startOrt];
-  $("#startTxt").textContent = tr(ziel);
+  const wahl = $("#startWahl");
+  wahl.replaceChildren(...ORTE.map(([id, name]) => new Option(tr(name), id, false, id === startOrt)));
+  $("#startTxt").textContent = tr(ORTE.find(o => o[0] === startOrt)?.[1] || "Haus") + " ▾";
 };
-$("#btnStart").hidden = false;
-$("#btnStart").onclick = () => {
-  startOrt = { haus: "parkplatz", parkplatz: WELTDATEN ? "hafen" : "stadt", hafen: "stadt", stadt: "strecke", strecke: "haus" }[startOrt];
-  try { localStorage.setItem("bastelkarre-startort", startOrt); } catch {}
+function setzeStartOrt(id) {
+  startOrt = id;
+  try { localStorage.setItem("bastelkarre-startort", id); } catch {}
   zeigeStartOrt();
   wechsleBauort();
-};
+}
+$("#btnStart").hidden = false;
+$("#startWahl").onchange = e => { e.target.blur(); setzeStartOrt(e.target.value); };
 zeigeStartOrt();
+
+const platzMenu = document.body.appendChild(Object.assign(document.createElement("div"), { id: "platzMenu", hidden: true }));
+addEventListener("pointerdown", e => { if (!platzMenu.contains(e.target)) platzMenu.hidden = true; }, true);
+const klickStrahl = new THREE.Raycaster(), klickOrt = new THREE.Vector3(), asphaltEbene = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+function klickParkplatz(e) {
+  if (lage.welt !== "erde" || fightAktiv() || !heimat.visible) return false;
+  if (modus === "fahr" && meinFahrzeug && !ichSitz && PH.tempo(meinFahrzeug) > 3) return false;
+  aktualisiereMaus(e);
+  klickStrahl.setFromCamera(maus, camera);
+  if (!klickStrahl.ray.intersectPlane(asphaltEbene, klickOrt) || klickOrt.distanceTo(camera.position) > 500) return false;
+  const halb = 6.2 * LOT_K;
+  const nr = Array.from({ length: LOT_ANZAHL }, (_, i) => i).find(i => Math.abs(klickOrt.x - lotPos(i).x) < halb && Math.abs(klickOrt.z - LOT_Z) < halb);
+  if (nr === undefined || (startOrt === "parkplatz" && nr === standPlatz(meinLot))) return false;
+  const knopf = (text, tat) => Object.assign(document.createElement("button"), { type: "button", textContent: tr(text), onclick: () => { platzMenu.hidden = true; tat?.(); } });
+  platzMenu.replaceChildren(
+    Object.assign(document.createElement("b"), { textContent: `P${nr + 1}` }),
+    knopf("Hier spawnen", () => {
+      wunschPlatz = nr;
+      try { localStorage.setItem("bastelkarre-platz", nr); } catch {}
+      $("#lotNr").textContent = `P${nr + 1}`;
+      setzeStartOrt("parkplatz");
+    }),
+    knopf("Abbrechen")
+  );
+  platzMenu.style.left = Math.min(e.clientX, innerWidth - 170) + "px";
+  platzMenu.style.top = Math.min(e.clientY, innerHeight - 130) + "px";
+  platzMenu.hidden = false;
+  return true;
+}
 $("#btnImport").onclick = () => $("#importDatei").click();
 $("#importDatei").onchange = async e => {
   const datei = e.target.files[0];
@@ -2569,6 +2606,7 @@ function zeigerEnde(e) {
   pinchAbstand = 0;
   if (zeiger.size === 0) zeigerStart = null;
   if (!start || start.gezogen) return;
+  if (e.type === "pointerup" && e.button === 0 && klickParkplatz(e)) return;
   if (modus === "fahr") {
     if (!gebunden && e.type !== "pointercancel" && (e.pointerType !== "mouse" || start.button === 0)) {
       aktualisiereMaus(e);
@@ -3644,6 +3682,9 @@ function startBasis(lot, lift) {
   }
   if (!fightAktiv() && startOrt === "strecke") {
     return { basis: RENNEN.start.clone().add(new THREE.Vector3(-(lot % 3) * 9, lift, 0)), dreh: { x: 0, y: -Math.SQRT1_2, z: 0, w: Math.SQRT1_2 } };
+  }
+  if (!fightAktiv() && startOrt === "bahn") {
+    return { basis: new THREE.Vector3(180 + ((lot % 3) - 1) * 11, lift, 62 - (Math.floor(lot / 3) % 4) * 12), dreh: undefined };
   }
   if (!fightAktiv() && startOrt === "stadt") {
     const platz = STADTTEIL.start.clone().add(new THREE.Vector3(-(lot % 5) * 6, lift, 0));
@@ -5032,7 +5073,7 @@ function empfange(m) {
         baueBauansicht();
         if (modus === "fahr") erzeugeEigenes();
       }
-      $("#lotNr").textContent = `P${meinLot + 1}`;
+      $("#lotNr").textContent = `P${standPlatz(meinLot) + 1}`;
       aktualisiereSchilder();
       setTimeout(begruesst, 900);
       break;
@@ -6153,7 +6194,7 @@ $("#chatForm").addEventListener("focusout", e => {
   addEventListener("keydown", e => { if (e.key === "Escape" && !menu.hidden) setzeMenu(false); });
   menu.addEventListener("click", e => { if (e.target.closest("#kontoBtn, #raumBtn, #coinsBtn")) setzeMenu(false); });
 }
-$("#lotNr").textContent = `P${meinLot + 1}`;
+$("#lotNr").textContent = `P${standPlatz(meinLot) + 1}`;
 document.body.classList.add("bau");
 baueBauansicht();
 aktualisiereSchilder();
