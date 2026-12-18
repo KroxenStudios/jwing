@@ -64,9 +64,11 @@ export function startMessenger({ konto, raum, wechseln }) {
 
   async function api(methode, pfad, daten, nochmal = true) {
     if (!tok && !(await ticketHolen())) { const e = new Error("anmelden"); e.code = "anmelden"; throw e; }
+    const ziel = new URL(BASIS + "/api" + pfad);
+    if (ziel.origin !== BASIS || !ziel.pathname.startsWith("/api/")) throw new Error("pfad");
     let r;
     try {
-      r = await fetch(BASIS + "/api" + pfad, {
+      r = await fetch(ziel, {
         method: methode,
         headers: { authorization: "Bearer " + tok, ...(daten ? { "content-type": "application/json" } : {}) },
         body: daten ? JSON.stringify(daten) : undefined,
@@ -128,7 +130,7 @@ export function startMessenger({ konto, raum, wechseln }) {
   function eingehend(m) {
     const imFenster = dialog.open && ansicht === "chat" && m.chat === aktiv;
     if (imFenster) {
-      if (m.nachricht.id > letzteId) { anhaengen([m.nachricht]); api("POST", `/chats/${aktiv}/gelesen`, {}).catch(() => {}); }
+      if (m.nachricht.id > letzteId) { anhaengen([m.nachricht]); api("POST", `/chats/${encodeURIComponent(aktiv)}/gelesen`, {}).catch(() => {}); }
     } else {
       popup(m);
     }
@@ -272,7 +274,7 @@ export function startMessenger({ konto, raum, wechseln }) {
     const sende = async txt => {
       meldung.hidden = true;
       try {
-        if (aktiv) await api("POST", `/chats/${aktiv}/nachrichten`, { text: txt });
+        if (aktiv) await api("POST", `/chats/${encodeURIComponent(aktiv)}/nachrichten`, { text: txt });
         else {
           const r = await api("POST", "/chats", { an: neuAn.toLowerCase(), text: txt });
           aktiv = r.id;
@@ -324,19 +326,19 @@ export function startMessenger({ konto, raum, wechseln }) {
     if (neuAn) profilLaden();
     if (aktiv) {
       try {
-        const d = await api("GET", `/chats/${aktiv}/nachrichten?nach=0`);
+        const d = await api("GET", `/chats/${encodeURIComponent(aktiv)}/nachrichten?nach=0`);
         meineId = d.ich;
         titel.textContent = d.chat.gegenueber ? "@ " + (d.chat.besitzer === konto.benutzer() ? d.chat.gegenueber : d.chat.besitzer) : d.chat.titel;
         anhaengen(d.nachrichten);
         profilLaden();
-        await api("POST", `/chats/${aktiv}/gelesen`, {});
+        await api("POST", `/chats/${encodeURIComponent(aktiv)}/gelesen`, {});
         ladeChats();
       } catch {}
     }
   }
 
   async function nachladen() {
-    const d = await api("GET", `/chats/${aktiv}/nachrichten?nach=${letzteId}`);
+    const d = await api("GET", `/chats/${encodeURIComponent(aktiv)}/nachrichten?nach=${encodeURIComponent(letzteId)}`);
     meineId = d.ich;
     anhaengen(d.nachrichten);
   }
