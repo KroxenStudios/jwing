@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { strassenKurve } from "./fightkarten.js";
 import { BODEN } from "./weltplatz.js";
 import { STADT } from "./stadtplan.js";
 
@@ -13,23 +12,30 @@ const WURF = {
   asphalt: { toene: ["#d8dadd", "#b9bcc2"], je: 0, gross: [0.35, 2.6], lebt: 1.7, deckt: 0.4, hoch: 0.9, spur: [0, 0, 0] }
 };
 
-const baender = new WeakMap();
-const aufBand = (strassen, x, z) => {
-  if (!strassen?.length) return false;
-  let netz = baender.get(strassen);
-  if (!netz) baender.set(strassen, netz = strassen.map(s => ({ halb: s.b / 2, k: strassenKurve(s.p, 3) })));
-  return netz.some(({ halb, k }) => k.some(([ax, az], i) => {
-    if (!i) return false;
-    const [bx, bz] = k[i - 1], ex = bx - ax, ez = bz - az;
-    const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / (ex * ex + ez * ez || 1)));
-    return Math.hypot(ax + ex * t - x, az + ez * t - z) < halb;
-  }));
-};
+const strahl = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, 0.9);
+let decken = [], gemerkt = new Map(), frisch = -Infinity;
 
-export function untergrund([x, y, z], { daten, strassen, hoehe, fremd }) {
+function liegtBelag(x, y, z, szene) {
+  const jetzt = performance.now();
+  if (jetzt - frisch > 4000) {
+    frisch = jetzt;
+    gemerkt = new Map();
+    decken = [];
+    szene.traverse(o => { if (o.isMesh && o.material?.polygonOffset && !o.material.transparent) decken.push(o); });
+  }
+  const zelle = Math.round(x * 2) + ":" + Math.round(z * 2) + ":" + Math.round(y);
+  let da = gemerkt.get(zelle);
+  if (da === undefined) {
+    strahl.ray.origin.set(x, y + 0.5, z);
+    gemerkt.set(zelle, da = strahl.intersectObjects(decken, false).length > 0);
+  }
+  return da;
+}
+
+export function untergrund([x, y, z], { daten, szene, hoehe, fremd }) {
   if (fremd) return "kies";
   const inStadt = x > STADT.x0 && x < STADT.x0 + STADT.breite && z > STADT.z0 && z < STADT.z0 + STADT.tiefe;
-  if (inStadt || y - hoehe(x, z) > 0.14 || aufBand(strassen, x, z)) return "asphalt";
+  if (inStadt || y - hoehe(x, z) > 0.14 || liegtBelag(x, y, z, szene)) return "asphalt";
   if (daten?.boden) {
     const ix = Math.round((x - daten.x0) / daten.schritt), iz = Math.round((z - daten.z0) / daten.schritt);
     const gemalt = ix >= 0 && iz >= 0 && ix < daten.n && iz < daten.n && daten.boden[ix * daten.n + iz];
