@@ -1405,3 +1405,9 @@ body.menue #aufzugFenster { display: none; }
 .ladenZeile span { flex: 1; }
 .ladenKarte button { background: rgba(255, 255, 255, 0.12); color: inherit; border: 0; border-radius: 8px; padding: 6px 12px; font: inherit; cursor: pointer; }
 .ladenKarte button:disabled { opacity: 0.4; cursor: default; }
+label#btnStart { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; }
+label#btnStart[hidden] { display: none; }
+label#btnStart select option { color: #111; }
+#platzMenu { position: fixed; z-index: 60; display: grid; gap: 6px; min-width: 150px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel-solid); color: var(--text); box-shadow: 0 10px 30px #0009; }
+#platzMenu[hidden] { display: none; }
+#platzMenu button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: #ffffff14; color: inherit; cursor: pointer; }
