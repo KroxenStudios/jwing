@@ -16,7 +16,7 @@
 //                                                // auto = true folgt sie den wänden (standard, der editor baut beides in einem zug), sonst gilt nur
 //                                                // diese eigene liste (z. b. dünnere hitboxen, kein stoßen an zierblöcken, unsichtbare wände)
 //   "teile": [ { "t": "tuer", "x": 12, "y": 0, "z": 19, "a": 0, "h": 1, "haus": true, "m": 4 }, ... ],   // türen, klappen, geheimwände
-//   "objekte": [ { "a": "sofa", "x": 6.5, "y": 0, "z": 4, "r": 0 }, ... ]                                // einrichtung
+//   "objekte": [ { "a": "sofa", "x": 6.5, "y": 0, "z": 4, "r": 0 }, ... ]                                // einrichtung (eine truhe kann "loot": [ { "id", "n" } oder null, ... ] mit bis zu 9 slots haben)
 // }
 // blöcke liegen auf einem raster x 0..masse[0]-1, z 0..masse[1]-1, y 0..masse[2]-1. ein teil belegt ein feld der wand (eine zelle dick):
 // tuer 2 breit x 3 hoch, klappe 1 x 1, geheim 2 x 3; a = 0: die wand läuft entlang x, a = 1: entlang z; (x, y, z) ist die untere
@@ -159,6 +159,18 @@ export function neuesHaus(name = globalThis.window?.WG?.lang === "en" ? "My hous
 
 // prüft und bereinigt ein haus (objekt oder json-text). rückgabe: ein kanonisches dokument oder null. unbrauchbares wird verworfen,
 // zahlen werden begrenzt, quader werden über das raster neu zusammengefasst (keine überlappung, höchstens GRENZEN.quader)
+export const LOOT_SLOTS = 9;
+function putzeLoot(liste) {
+  const aus = [];
+  for (const g of liste.slice(0, LOOT_SLOTS)) {
+    if (g === null) { aus.push(null); continue; }
+    if (!g || typeof g.id !== "string" || !/^[a-z0-9_]{1,24}$/.test(g.id)) { aus.push(null); continue; }
+    const n = Math.floor(Number(g.n));
+    aus.push({ id: g.id, n: Number.isFinite(n) ? Math.min(99, Math.max(1, n)) : 1 });
+  }
+  return aus;
+}
+
 export function bereinigeHaus(roh) {
   let d = roh;
   if (typeof roh === "string") { try { d = JSON.parse(roh); } catch { return null; } }
@@ -226,7 +238,7 @@ export function bereinigeHaus(roh) {
   const objekte = [];
   for (const e of (Array.isArray(d.objekte) ? d.objekte : []).slice(0, G.objekte)) {
     if (!e || !MOEBEL[e.a]) continue;
-    objekte.push({ a: e.a, x: halb(e.x, 0, mx, mx / 2), y: halb(e.y, 0, my, 0), z: halb(e.z, 0, mz, mz / 2), r: ganz(e.r, 0, 3, 0), ...(e.a === "leiter" ? { n: ganz(e.n, 1, G.y[1], LEITER_STANDARD) } : {}) });
+    objekte.push({ a: e.a, x: halb(e.x, 0, mx, mx / 2), y: halb(e.y, 0, my, 0), z: halb(e.z, 0, mz, mz / 2), r: ganz(e.r, 0, 3, 0), ...(e.a === "leiter" ? { n: ganz(e.n, 1, G.y[1], LEITER_STANDARD) } : {}), ...(e.a === "truhe" && Array.isArray(e.loot) ? { loot: putzeLoot(e.loot) } : {}) });
   }
 
   const bodenId = ids.has(Math.floor(d.boden)) ? Math.floor(d.boden) : 0;

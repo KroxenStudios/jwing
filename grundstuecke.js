@@ -4,6 +4,7 @@ import { hausPos, briefkastenPos, KELLER_TIEFE, gruben } from "./haus.js";
 import { hoeheBei } from "./weltdaten.js";
 import { baueDeko } from "./deko.js";
 import { baueBaeume } from "./baeume.js";
+import { baueHausAsset } from "./hausasset.js";
 
 // grundstücke aus dem welt-editor (weltplatz.js): jedes grundstück ist ein eigenes, eingeebnetes rechteck im gelände. wie die alte wohngegend
 // (wohngegend.js) liegt das gelände dort KELLER_TIEFE unter dem boden, bodenplatten bilden den boden wieder aus, und ein haus mit keller
@@ -100,10 +101,15 @@ export function baueGrundstuecke({ scene, world, RAPIER, mat, plaetze }) {
   return { hausPos };
 }
 
-export function baueWeltAssets(scene, assets, hoehe, physik) {
+export function baueWeltAssets(scene, assets, hoehe, physik, haeuserDefs) {
   const gruppe = new THREE.Group();
   const baeume = [], ordner = new Map();
   for (const a of assets) {
+    if (a.k === "haus") {
+      const def = haeuserDefs?.get(a.t);
+      if (def) gruppe.add(baueHausAsset(a, def, a.y ?? hoehe(a.x, a.z), physik));
+      continue;
+    }
     if (a.k === "baum") { baeume.push([a.x, a.z, a.s * 3, a.t]); continue; }
     if (a.k === "mod") { ordner.set(a.t, [...(ordner.get(a.t) || []), a]); continue; }
     const g = baueDeko(a.t, a.s);

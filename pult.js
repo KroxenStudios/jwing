@@ -1,6 +1,6 @@
 const NAMEN = {
   servo: ["Stellmotor", "Servo"], mikro: ["Micro Drive", "Micro drive"], propeller: ["Propeller", "Propeller"], duese: ["Düse", "Thruster"], bruch: ["Sollbruchstelle", "Breakaway"],
-  scheinwerfer: ["Scheinwerfer", "Headlight"], unterboden: ["Unterbodenlicht", "Underglow"], strahler: ["Strahler", "Spotlight"], blinker: ["Blinker", "Indicator"], blaulicht: ["Blaulicht", "Beacon"],
+  scheinwerfer: ["Scheinwerfer", "Headlight"], licht: ["Licht", "Light"], unterboden: ["Unterbodenlicht", "Underglow"], strahler: ["Strahler", "Spotlight"], blinker: ["Blinker", "Indicator"], blaulicht: ["Blaulicht", "Beacon"],
   laser: ["Laser", "Laser"], stoersender: ["Störsender", "Jammer"], nebel: ["Nebel", "Smoke"], konfetti: ["Konfetti", "Confetti"], rauchwerfer: ["Rauchwerfer", "Smoke launcher"],
   fackel: ["Fackel", "Flare"], feuerloescher: ["Feuerlöscher", "Extinguisher"], steuerflaeche: ["Steuerfläche", "Control surface"]
 };

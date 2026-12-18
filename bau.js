@@ -113,6 +113,7 @@ export const TEILE = {
   servo:    { name: "Stellmotor", art: "anbau", faces: ["ny", "py"], masse: 15, gruppe: "Mechanik", gelenk: "servo" },
   mikro:    { name: "Micro Drive", art: "anbau", faces: ["ny", "py"], masse: 22, gruppe: "Mechanik", gelenk: "mikro" },
   scheinwerfer: { name: "Scheinwerfer", art: "anbau", faces: ["ny"], masse: 4, gruppe: "Mechanik" },
+  licht:    { name: "Licht", art: "anbau", faces: ["ny"], masse: 1, gruppe: "Mechanik" },
   leiter:   { name: "Leiter", art: "bau", faces: ALLE, masse: 5, gruppe: "Mechanik" },
   propeller: { name: "Propellermotor", art: "anbau", faces: ["ny"], masse: 30, gruppe: "Antrieb" },
   tank:     { name: "Treibstofftank", art: "bau", faces: ALLE, masse: 25, gruppe: "Antrieb" },
@@ -204,7 +205,7 @@ export const RECHTE_GRUPPE = {
   autopilot: "mechanik",
   duese: "flug", rakete: "flug", propeller: "flug", steuerflaeche: "flug",
   geschuetz: "kampf", verschluss: "kampf", schnellfeuer: "kampf",
-  servo: "mechanik", mikro: "mechanik", bruch: "mechanik", fallschirm: "mechanik", kamera: "mechanik", nebel: "mechanik", explosive: "mechanik", scheinwerfer: "mechanik",
+  servo: "mechanik", mikro: "mechanik", bruch: "mechanik", fallschirm: "mechanik", kamera: "mechanik", nebel: "mechanik", explosive: "mechanik", scheinwerfer: "mechanik", licht: "mechanik",
   unterboden: "mechanik", strahler: "mechanik", blinker: "mechanik", blaulicht: "mechanik", laser: "mechanik", konfetti: "mechanik",
   rauchwerfer: "mechanik", fackel: "mechanik", stoersender: "mechanik", schild: "mechanik", feuerloescher: "mechanik"
 };
@@ -222,6 +223,7 @@ export function standardEinstellungen(typ, bauplan) {
     case "rakete": return { taste: "r", schub: 14, dauer: 3 };
     case "fallschirm": return { taste: "p", flaeche: 12, farbe: "#ff6a1a" };
     case "scheinwerfer": return { taste: "l", farbe: "#fff6d0" };
+    case "licht": return { taste: "i", farbe: "#ffe6bd" };
     case "explosive": return { taste: "z", farbe: "#ffffff", reichweite: 3, kraft: 25 };
     case "propeller": return { plus: "g", minus: "h", schub: 4, tempo: 80 };
     case "tank": return { kapazitaet: 60 };
