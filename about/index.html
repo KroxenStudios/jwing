@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Das Junkwing-Wiki: das Hauptmenü, seine Blöcke und was dahinter steckt.">
+  <meta name="theme-color" content="#0b0c0c">
+  <title>Junkwing Wiki</title>
+  <meta property="og:title" content="Junkwing Wiki">
+  <meta property="og:description" content="Hauptmenü, Shop, Hangar, Häuser und Editoren erklärt.">
+  <meta property="og:image" content="https://kroxenstudios.github.io/about/images/junkwing/jw-day.webp">
+  <link rel="icon" type="image/png" href="https://kroxenstudios.github.io/about/images/krox/tab-icon.png">
+  <link rel="stylesheet" href="stil.css">
+  <script>
+    {
+      let gemerkt = null;
+      try { gemerkt = localStorage.getItem("kroxenstudios-theme"); } catch {}
+      document.documentElement.dataset.theme =
+        gemerkt === "canvas" || gemerkt === "dark" ? gemerkt : matchMedia("(prefers-color-scheme: light)").matches ? "canvas" : "dark";
+    }
+  </script>
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="#top">Junkwing <span>Wiki</span></a>
+    <nav aria-label="Abschnitte">
+      <a href="#was">Was ist das</a>
+      <a href="#menue">Menü</a>
+      <a href="#seiten">Seiten</a>
+      <a href="https://kroxenstudios.github.io/about/">KroxenStudios</a>
+      <a href="https://github.com/KroxenStudios/Junkwing">GitHub</a>
+      <button type="button" class="flip" aria-label="Zwischen dunkel und Leinwand wechseln" title="Dunkel / Leinwand">◐</button>
+    </nav>
+  </header>
+
+  <main id="top">
+    <div class="intro">
+      <h1>Alles, was hinter dem Menü steckt.</h1>
+      <p>Junkwing startet mit einem Menü aus wenigen Blöcken. Dieses Wiki erklärt jeden davon: was er tut, wer ihn sieht und wo die Grenzen sind.</p>
+      <p class="go">
+        <a class="main" href="https://github.com/KroxenStudios/Junkwing/wiki">Zum Wiki</a>
+        <a href="https://kroxenstudios.github.io/jwing">Junkwing spielen</a>
+      </p>
+    </div>
+
+    <figure class="stage">
+      <img src="https://kroxenstudios.github.io/about/images/junkwing/jw-day.webp" alt="Ein von Spielern gebauter Jet über dem Meer" width="1920" height="1080">
+      <figcaption>Von Spielern gebaut, von Spielern geflogen.</figcaption>
+    </figure>
+
+    <section id="was" class="block">
+      <div class="head">
+        <h2>Was ist Junkwing</h2>
+        <p class="state">Browsergame · kostenlos · mit anderen</p>
+      </div>
+      <div class="body">
+        <p>Du baust ein Fahrzeug aus Teilen und fährst oder fliegst damit durch eine gemeinsame Welt. Alles läuft über Physik: was du baust, verhält sich so, wie es gebaut ist.</p>
+        <dl>
+          <dt><a href="https://github.com/KroxenStudios/Junkwing/wiki/Features">Bauen</a></dt>
+          <dd>Räder, Motoren, Tragflächen, Propeller, Raketen, Tanks, Kameras und Geschütze. Jedes Teil ist einstellbar, die Vorschau zeigt, ob es hält.</dd>
+          <dt>Fahren und fliegen</dt>
+          <dd>Auto, Flugzeug, Zug oder Rakete bis in den Weltraum. Mit Strömungsabriss, Treibstoff, dünner Luft und Wasser.</dd>
+          <dt>Zusammen</dt>
+          <dd>Andere sehen dein Fahrzeug live, du steigst in ihre ein. Der Hangar zeigt Fahrzeuge der Community.</dd>
+          <dt>Fight</dt>
+          <dd>Optional: Runden mit Basen, Hügel oder Arena, Geschütze mit Zielmotor, Druckwellen bei Explosionen.</dd>
+          <dt>Haus und Stadt</dt>
+          <dd>Ein eigenes Haus aus Würfeln, Wohnungen mit Ausblick, Straßen, Verkehr und eine Rennstrecke.</dd>
+        </dl>
+        <p class="go"><a class="main" href="https://kroxenstudios.github.io/jwing">Jetzt spielen</a><a href="https://github.com/KroxenStudios/Junkwing/wiki/Features">Alle Features</a></p>
+      </div>
+    </section>
+
+    <section id="menue" class="block">
+      <div class="head">
+        <h2>Das Menü</h2>
+        <p class="state">Zwei Ebenen · ein Burger-Knopf</p>
+      </div>
+      <div class="body">
+        <p>Die erste Ebene hat Konto, Spielen, Einstellungen und Hilfe. Der Burger-Knopf öffnet „Mehr“ mit den Kacheln:</p>
+        <dl>
+          <dt><a href="https://github.com/KroxenStudios/Junkwing/wiki/Shop">Shop</a></dt>
+          <dd>Pakete, Effekte, Coins, Geschenkcodes, Einladungen und Dauerobjekte, die dein Fahrzeug in der Welt stehen lassen.</dd>
+          <dt><a href="https://github.com/KroxenStudios/Junkwing/wiki/Hangar">Hangar</a></dt>
+          <dd>Deine Fahrzeuge und die der Community, sortiert nach Top, Neu und Best, mit Prüfung vor der Veröffentlichung.</dd>
+          <dt><a href="https://github.com/KroxenStudios/Junkwing/wiki/Haus-waehlen">Haus wählen</a></dt>
+          <dd>Varianten, Presets und Grundstück. Der Inhalt deiner Truhe bleibt beim Wechsel erhalten.</dd>
+          <dt><a href="https://github.com/KroxenStudios/Junkwing/wiki/Haus-bauen">Haus bauen</a></dt>
+          <dd>Ein Würfel-Editor mit Blöcken zu 0,5 m, Türen, Geheimwänden, Einrichtung und Loot für Truhen.</dd>
+          <dt><a href="https://github.com/KroxenStudios/Junkwing/wiki/Welt-Editor">Welt-Editor</a></dt>
+          <dd>Gelände, Straßen, Gewässer, Böden, Grundstücke und Versionen. Nur für Admin und Entwickler.</dd>
+          <dt><a href="https://github.com/KroxenStudios/Junkwing/wiki/Item-Editor">Item-Editor</a></dt>
+          <dd>Gegenstände als Pixelbild zeichnen, bis 36 Farben. Nur für Admin und Entwickler.</dd>
+        </dl>
+      </div>
+    </section>
+
+    <section id="seiten" class="block">
+      <div class="head">
+        <h2>Alle Seiten</h2>
+        <p class="state">Im GitHub-Wiki</p>
+      </div>
+      <div class="body">
+        <ul class="rows">
+          <li><a href="https://github.com/KroxenStudios/Junkwing/wiki/Hauptmenue">Hauptmenü</a><span>Aufbau, Anmeldefrage, Esc-Verhalten, Technik.</span></li>
+          <li><a href="https://github.com/KroxenStudios/Junkwing/wiki/Einstellungen-und-Hilfe">Einstellungen und Hilfe</a><span>Ton, PvP, Treibstoff, Sprache und das anpassbare Tutorial.</span></li>
+          <li><a href="https://github.com/KroxenStudios/Junkwing/blob/main/haus-format.md">Haus-Format</a><span>Die Dateibeschreibung für <b>.bkhaus.json</b>.</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>KroxenStudios, unabhängig aus Deutschland.</p>
+    <p><a href="https://kroxenstudios.github.io/about/">About</a><a href="https://kroxenstudios.github.io/KROXEngine/">KROX Engine</a><a href="https://github.com/KroxenStudios">GitHub</a></p>
+  </footer>
+
+  <script>
+    document.querySelector(".flip").addEventListener("click", () => {
+      const neu = document.documentElement.dataset.theme === "dark" ? "canvas" : "dark";
+      document.documentElement.dataset.theme = neu;
+      try { localStorage.setItem("kroxenstudios-theme", neu); } catch {}
+    });
+  </script>
+</body>
+</html>

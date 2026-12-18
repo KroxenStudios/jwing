@@ -363,6 +363,17 @@ export function teilModell(p, nb = null) {
       out.emit = [0, 0.22, 0];
       break;
     }
+    case "licht": {
+      g.add(box(0.3, 0.05, 0.3, mat(DUNKEL), 0, -0.225));
+      g.add(zyl(0.16, 0.16, 0.08, mat("#d9dde3", CHROM), 0, -0.16, 0, 24));
+      const linse = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.012, 24), new THREE.MeshStandardMaterial({ color: "#fff7e6", emissive: p.k?.farbe || "#ffe6bd", emissiveIntensity: 0, roughness: 0.5 }));
+      linse.position.set(0, -0.114, 0);
+      linse.userData.keinSchatten = true;
+      g.add(linse);
+      out.linse = linse;
+      out.emit = [0, -0.1, 0];
+      break;
+    }
     case "unterboden": {
       g.add(box(0.3, 0.05, 0.3, mat(DUNKEL), 0, -0.225));
       g.add(box(0.44, 0.04, 0.12, mat("#1b1e24"), 0, -0.18));

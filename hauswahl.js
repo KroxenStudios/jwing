@@ -16,7 +16,7 @@ const el = (tag, props = {}, ...kinder) => {
 // eigenes(): das dokument des selbstgebauten hauses oder null; eigenIndex: die nummer, mit der waehle() es meldet; editor(): öffnet den haus-editor
 // plaetze(): [{ lot, b, t, frei, meins }] (leer = nur die feste reihe, keine wahl); waehleLot(lot): zieht das haus auf ein freies grundstück
 // presets(): Promise mit [{ name, doc }] aus dem ordner haeuser/ des spiels; waehlePreset(doc): stellt das preset als eigenes haus ein
-export function erzeugeHausWahl({ L, varianten, aktuell, waehle, en = () => false, eigenes = () => null, eigenIndex = 100, editor = null, defAusDoc = null, plaetze = () => [], waehleLot = () => {}, presets = null, waehlePreset = () => {} }) {
+export function erzeugeHausWahl({ L, varianten, aktuell, waehle, en = () => false, eigenes = () => null, eigenIndex = 100, editor = null, defAusDoc = null, plaetze = () => [], waehleLot = () => {}, presets = null, waehlePreset = () => {}, download = null }) {
   let presetListe = null;
   const wurzel = el("div", { id: "hausWahl", hidden: true, role: "dialog", "aria-label": L("Haus wählen", "Choose house") });
   document.body.append(wurzel);
@@ -65,6 +65,8 @@ export function erzeugeHausWahl({ L, varianten, aktuell, waehle, en = () => fals
           type: "button", class: "hwKarte" + (p.meins ? " an" : ""), disabled: !p.frei && !p.meins, style: !p.frei && !p.meins ? "opacity:.4;cursor:not-allowed" : "",
           onclick: () => { if (p.frei) { waehleLot(p.lot); zu(); } }
         }, el("b", {}, `P${p.lot + 1}`), el("span", {}, `${p.b} × ${p.t} m · ${p.meins ? L("dein Grundstück", "your plot") : p.frei ? L("frei", "free") : L("belegt", "taken")}`))))] : []),
+        ...(download?.erlaubt() ? [el("h3", {}, L("Herunterladen (Admin)", "Download (admin)")), el("div", { class: "hwFuss" },
+          ...[...(eigenes() ? [eigenes()] : []), ...(presetListe || []).map(p => p.doc)].map(doc => el("button", { type: "button", class: "hwZu", onclick: () => download.speichere(doc) }, doc.name)))] : []),
         el("div", { class: "hwFuss" },
           editor ? el("button", { type: "button", class: "hwZu", onclick: () => { zu(); editor(); } }, L("Haus-Editor öffnen", "Open house editor")) : "",
           el("button", { type: "button", class: "hwZu", onclick: () => zu() }, L("Schließen", "Close")))));

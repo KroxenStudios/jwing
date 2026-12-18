@@ -1,3 +1,5 @@
+import { STOFFE, stoffFarbe } from "./bodenstoffe.js";
+import { BODEN } from "./weltplatz.js";
 import * as THREE from "three";
 import { DEKO, baueDeko } from "./deko.js";
 import { baueBaeume } from "./baeume.js";
@@ -154,6 +156,12 @@ export function baueGelaende({ d, RAPIER, world, scene, box }) {
       splat[k * 4 + 3] = sch * (1 - fels_);
       splat[k * 4 + 1] = (1 - fels_) * trock * 1.6;
       splat[k * 4] = Math.max(0.02, (1 - fels_) * (1 - trock * 1.6));
+    }
+    const art = d.boden?.[k];
+    if (art) {
+      const st = STOFFE[BODEN[art - 1]];
+      f.copy(stoffFarbe(BODEN[art - 1]));
+      if (splat) for (let c = 0; c < 4; c++) splat[k * 4 + c] = st.splat[c] || 0.0001;
     }
     farben[k * 3] = f.r; farben[k * 3 + 1] = f.g; farben[k * 3 + 2] = f.b;
   };

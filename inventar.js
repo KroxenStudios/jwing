@@ -10,6 +10,7 @@ export const SLOTS = 9;
 export const GEGENSTAENDE = {
   hausschluessel: { de: d => `Hausschlüssel P${(d?.lot ?? 0) + 1}`, en: d => `House key P${(d?.lot ?? 0) + 1}`, kurz: "Haus", kurzEn: "House", stack: 1, farbe: "#e5b84a", schluessel: true },
   autoschluessel: { de: () => "Autoschlüssel", en: () => "Car key", kurz: "Auto", kurzEn: "Car", stack: 1, farbe: "#4a90e2", schluessel: true },
+  post: { de: () => "Post", en: () => "Mail", kurz: "Post", kurzEn: "Mail", stack: 1, farbe: "#b9b2a0" },
   muenze: { de: () => "Kronkorken", en: () => "Bottle cap", kurz: "Korken", kurzEn: "Cap", stack: 99, farbe: "#d2603a" },
   kanister: { de: () => "Kanister", en: () => "Jerrycan", kurz: "Kanister", kurzEn: "Can", stack: 3, farbe: "#e5484d", nutzbar: true },
   apfel: { de: () => "Apfel", en: () => "Apple", kurz: "Apfel", kurzEn: "Apple", stack: 10, farbe: "#c8423a", nutzbar: true },
@@ -180,7 +181,7 @@ export function erzeugeInventarUi({ inv, L, en = () => false, aktionen = {} }) {
   const wurzel = el("div", { id: "invRad", hidden: true, role: "dialog", "aria-label": L("Inventar", "Inventory") });
   document.body.append(wurzel);
   let gewaehlt = -1;
-  let kiste = null;   // { lot, k, behaelter, titel }
+  let kiste = null;   // { lot, k, behaelter, titel, knacken }
   let tipp = "";      // text in der mitte des rads, solange der zeiger über einem slot steht
 
   const text = g => darstellung(g, en());
@@ -210,6 +211,7 @@ export function erzeugeInventarUi({ inv, L, en = () => false, aktionen = {} }) {
       ? L("Gegenstand wählen, dann einen freien Slot der Truhe anklicken. Ein Gegenstand in der Truhe wird per Klick genommen.", "Pick an item, then click a free chest slot. Click an item in the chest to take it.")
       : L("Klick wählt einen Gegenstand, ein Klick auf einen anderen Slot tauscht oder stapelt. Ziffern 1 bis 9 wählen, Esc schließt.", "Click picks an item, click another slot to swap or stack. Keys 1 to 9 pick, Esc closes."));
     const unten = [hilfe];
+    if (kiste?.knacken) unten.push(el("button", { type: "button", class: "radKnopf", onclick: () => kiste.knacken() }, L("Briefkasten aufbrechen", "Break into mailbox")));
     if (!kiste && aktionen.benutze && GEGENSTAENDE[inv.slots[gewaehlt]?.id]?.nutzbar) {
       unten.unshift(el("button", { type: "button", class: "radKnopf", onclick: () => { if (aktionen.benutze(gewaehlt) && !inv.slots[gewaehlt]) gewaehlt = -1; zeichne(); } }, L("Benutzen", "Use")));
     }
@@ -264,7 +266,7 @@ export function erzeugeInventarUi({ inv, L, en = () => false, aktionen = {} }) {
     zeichne,
     umschalten: () => (wurzel.hidden ? auf() : zu()),
     offen: () => !wurzel.hidden,
-    zeigeKiste(lot, k, titel, behaelter) { kiste = { lot, k, titel, behaelter }; if (wurzel.hidden) auf(); else zeichne(); },
+    zeigeKiste(lot, k, titel, behaelter, knacken = null) { kiste = { lot, k, titel, behaelter, knacken }; if (wurzel.hidden) auf(); else zeichne(); },
     aktualisiereKiste(behaelter) { if (kiste) { kiste.behaelter = behaelter; zeichne(); } },
     kisteOffen: () => kiste,
     schliesse: zu,

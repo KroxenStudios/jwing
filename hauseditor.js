@@ -2,6 +2,7 @@ import * as THREE from "three";
 import * as F from "./hausformat.js";
 import * as B from "./hausbau.js";
 import { materialFuer, boxGeo } from "./texturen.js";
+import { GEGENSTAENDE, GEGENSTAND_IDS } from "./inventar.js";
 
 // haus-editor: ein würfel-editor (blöcke zu 0,5 m) mit wänden, türen, klappen, geheimwänden und einrichtung. die sichtbare wand und die
 // hitbox (die feste kollision) sind getrennte listen im dokument (hausformat.js); standardmäßig baut man beides in einem zug
@@ -634,6 +635,23 @@ export function erzeugeHausEditor({ renderer, schnittstelle }) {
     el("button", { type: "button", class: "primaer", onclick: () => { const d = sync(); schnittstelle.verwenden(d); meldung(L("Als dein Haus eingestellt.", "Set as your house.")); } }, L("Als mein Haus verwenden", "Use as my house")),
     nameFeld, dateiEingabe);
 
+  function lootBlock(o) {
+    const frei = GEGENSTAND_IDS.filter(id => !GEGENSTAENDE[id].schluessel);
+    const slots = Array.from({ length: F.LOOT_SLOTS }, (_, i) => o.loot?.[i] || null);
+    const setze = neu => { sichere(); o.loot = neu; baueRechts(); };
+    const zeilen = slots.map((g, i) => {
+      const wahl = el("select", {}, el("option", { value: "" }, L("leer", "empty")), ...frei.map(id => el("option", { value: id, selected: g?.id === id }, GEGENSTAENDE[id].de())));
+      const zahl = el("input", { type: "number", min: 1, max: 99, value: g?.n || 1, style: "width:4.2em", disabled: !g });
+      wahl.addEventListener("change", () => { const n = slots.slice(); n[i] = wahl.value ? { id: wahl.value, n: Math.min(Number(zahl.value) || 1, GEGENSTAENDE[wahl.value].stack) } : null; setze(n); });
+      zahl.addEventListener("change", () => { if (!g) return; const n = slots.slice(); n[i] = { id: g.id, n: Math.max(1, Math.min(GEGENSTAENDE[g.id].stack, Math.floor(Number(zahl.value)) || 1)) }; setze(n); });
+      return el("div", { class: "zeile" }, el("b", {}, String(i + 1)), wahl, zahl);
+    });
+    return el("div", {}, el("h3", {}, L("Truhen-Inhalt (Loot)", "Chest loot")), ...zeilen,
+      el("div", { class: "zeile" }, o.loot
+        ? el("button", { type: "button", onclick: () => { sichere(); delete o.loot; baueRechts(); } }, L("Standard-Inhalt", "Default contents"))
+        : el("div", { class: "hilfe" }, L("Ohne eigene Liste gilt der Standard-Inhalt (5 Münzen, Kanister, Reparaturset).", "Without a list the default contents apply (5 coins, jerrycan, repair kit)."))),
+      el("div", { class: "hilfe" }, L("Der Inhalt wird gesetzt, wenn das Haus neu steht oder die Liste sich ändert. Schlüssel gehören nicht in den Loot.", "Contents are set when the house is placed or the list changes. Keys are not loot.")));
+  }
   function schieber(text, wert, lo, hi, bei, ende) {
     const aus = el("b", {}, `${text}: ${wert}`);
     const f = el("input", { type: "range", min: lo, max: hi, step: 1, value: wert });
@@ -725,6 +743,7 @@ export function erzeugeHausEditor({ renderer, schnittstelle }) {
       if (auswahl?.art === "objekt") {
         const o = dok.objekte[auswahl.i];
         if (o.a === "leiter") rechts.append(schieber(L("Leiterlänge (Blöcke)", "Ladder length (blocks)"), o.n || F.LEITER_STANDARD, 1, dok.masse[2], () => {}, v => { sichere(); o.n = v; baueSzene(); }));
+        if (o.a === "truhe") rechts.append(lootBlock(o));
         rechts.append(el("h3", {}, L("Auswahl", "Selection")), el("div", { class: "zeile" },
           el("button", { type: "button", onclick: () => { sichere(); o.r = (o.r + 1) % 4; baueSzene(); } }, L("Drehen (R)", "Rotate (R)")),
           el("button", { type: "button", onclick: () => { sichere(); o.y = Math.min(dok.masse[2], o.y + 0.5); baueSzene(); } }, L("Höher", "Higher")),
