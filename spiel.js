@@ -49,6 +49,7 @@ import { bereinigeHaus, defAusDoc } from "./hausformat.js";
 import { erzeugeHausWahl } from "./hauswahl.js";
 import { baueWohngegend, flacheWohngegendAb, aufWohngegend } from "./wohngegend.js";
 import { startMenue } from "./menue.js";
+import { startKamerafahrt } from "./kamerafahrt.js";
 import { startEntwickler } from "./entwickler.js";
 import { startPopups, pruefeNachricht } from "./popups.js";
 import { startWerbung } from "./werbung.js";
@@ -452,7 +453,7 @@ function aktualisiereHimmel(dt) {
     camera.far = fern;
     camera.updateProjectionMatrix();
   }
-  sonnenWinkel.fromArray(sonnenStand(Date.now() + zeitVersatz));
+  sonnenWinkel.fromArray(FLUG.an() ? FLUG.sonne : sonnenStand(Date.now() + zeitVersatz));
   tagAnteil = smooth(-0.12, 0.2, sonnenWinkel.y);
   scene.fog.color.copy(nebelFarbe).lerp(hochDunst, raum).lerp(nachtDunst, 1 - Math.max(tagAnteil, raum * 0.5));
   scene.fog.near = fort ? 4e7 : 150 + h * 1.2;
@@ -5962,8 +5963,13 @@ function schleife(zeit) {
       if (gedrueckt.has("d") || gedrueckt.has("arrowright")) k.ziel.addScaledVector(rechts, s);
       if (gedrueckt.has("a") || gedrueckt.has("arrowleft")) k.ziel.addScaledVector(rechts, -s);
     }
-    if (MENUE.offen()) menueKamera(zeit);
-    kameraBau();
+    if (FLUG.an()) {
+      FLUG.ziehe(camera, dt);
+      setzeFov(FLUG.weite());
+    } else {
+      if (MENUE.offen()) menueKamera(zeit);
+      kameraBau();
+    }
     aktualisiereGeist();
   }
 
@@ -6000,7 +6006,7 @@ function schleife(zeit) {
     }
   }
 
-  const fokus = modus === "fahr" ? fahrKamera.blick : bauKamera.ziel;
+  const fokus = modus === "fahr" ? fahrKamera.blick : FLUG.an() ? camera.position : bauKamera.ziel;
   const fokusY = Number.isFinite(fokus.y) ? fokus.y : 0;
   sonne.target.position.set(fokus.x, fokusY, fokus.z);
 
@@ -6263,6 +6269,7 @@ const DINGE = erzeugeDingEditor({
   nimm: g => { if (g.punkte) registriereDinge([g]); try { localStorage.setItem("junkwing-dinge", JSON.stringify(WELT?.gegenstaende || [])); } catch {} const rest = INV.gib({ id: g.id, n: 1 }); meldung(rest ? "Inventar voll" : "Liegt im Inventar"); return !rest; },
   zu: () => oeffneHauptmenue()
 });
+const FLUG = startKamerafahrt({ boden: bodenHoehe, bereit: () => !window.LADE?.offen() });
 const MENUE = startMenue({
   L: (de, en) => (window.WG ? WG.L(de, en) : de),
   konto: Konto,
@@ -6284,7 +6291,7 @@ const MENUE = startMenue({
     },
     konto: () => $("#kontoBtn")?.click(),
     hilfe: () => HILFE.oeffne(),
-    beimSchliessen: () => { bauKamera.yaw = 0.75; bauKamera.pitch = 0.55; setzeBauZiel(); baueBauansicht(); }
+    beimSchliessen: () => { FLUG.lande(); setzeFov(fov); bauKamera.yaw = 0.75; bauKamera.pitch = 0.55; setzeBauZiel(); baueBauansicht(); }
   }
 });
 window.addEventListener("krox-stand", () => MENUE.aktualisiereLogin());
@@ -6418,7 +6425,7 @@ if (/^https?:$/.test(location.protocol) && !["localhost", "127.0.0.1"].includes(
   pixel.src = `https://kroxenstudios.goatcounter.com/count?p=${encodeURIComponent("/bastelkarre")}&t=Junkwing&rnd=${Math.random().toString(36).slice(2)}`;
 }
 
-window.bastelkarre = { bodenHoehe, weltDaten: () => WELTDATEN, leiterPos: () => meineGrafik.leitern.map(o => o.getWorldPosition(new THREE.Vector3()).toArray()), setzeFuss: (x, y, z) => fussRb && fussRb.setTranslation({ x, y, z }, true), lichter: () => lichtPool.map(l => +l.intensity.toFixed(0)), oeffneInspector, klickSitz, maus, treffer: () => { raycaster.setFromCamera(maus, camera); const out = []; const gs = [meineGrafik, ...[...andere.values()].map(r => r.grafik)].filter(Boolean); for (const g of gs) for (const h of raycaster.intersectObjects(g.groups, true).slice(0, 3)) out.push([h.object.userData.teil, +h.distance.toFixed(1), h.object.type]); return out; }, fussKamera: fuss, sitzPixel: (o, i) => {
+window.bastelkarre = { bodenHoehe, kamerafahrt: FLUG, weltDaten: () => WELTDATEN, leiterPos: () => meineGrafik.leitern.map(o => o.getWorldPosition(new THREE.Vector3()).toArray()), setzeFuss: (x, y, z) => fussRb && fussRb.setTranslation({ x, y, z }, true), lichter: () => lichtPool.map(l => +l.intensity.toFixed(0)), oeffneInspector, klickSitz, maus, treffer: () => { raycaster.setFromCamera(maus, camera); const out = []; const gs = [meineGrafik, ...[...andere.values()].map(r => r.grafik)].filter(Boolean); for (const g of gs) for (const h of raycaster.intersectObjects(g.groups, true).slice(0, 3)) out.push([h.object.userData.teil, +h.distance.toFixed(1), h.object.type]); return out; }, fussKamera: fuss, sitzPixel: (o, i) => {
     const s = sitzObjekt({ o, i });
     if (!s) return null;
     const v = s.obj.localToWorld(new THREE.Vector3(0, -0.1, 0.1)).project(camera);

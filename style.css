@@ -991,6 +991,9 @@ body.touch #sensorHud { top: 44px; right: 6px; bottom: auto; flex-wrap: nowrap; 
 #menueTint { position: fixed; inset: 0; z-index: 38; pointer-events: none; opacity: 0; transition: opacity 0.7s ease;
   background: linear-gradient(90deg, rgba(10, 14, 20, 0.82) 0%, rgba(10, 14, 20, 0.55) 38%, rgba(10, 14, 20, 0.12) 100%); }
 #menueTint.an { opacity: 1; }
+body.kamerafahrt #menueTint { background: linear-gradient(90deg, rgba(10, 14, 20, 0.74) 0%, rgba(10, 14, 20, 0.3) 24%, transparent 46%); }
+#flugBlende { position: fixed; inset: 0; z-index: 37; pointer-events: none; background: #0a0e14; }
+#flugBlende.weg { transition: opacity 0.7s ease; }
 #hauptmenue { position: fixed; left: 0; top: 0; bottom: 0; z-index: 40; width: min(264px, 82vw); box-sizing: border-box; padding: 56px 16px 16px; display: flex; flex-direction: column; gap: 10px;
   overflow: auto; color: #f2f4f7; font-family: system-ui, sans-serif; opacity: 0; transform: translateX(-24px); transition: opacity 0.7s ease, transform 0.7s ease, width 0.25s ease; }
 #hauptmenue.an { opacity: 1; transform: none; }
