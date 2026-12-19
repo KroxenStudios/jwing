@@ -802,8 +802,11 @@ body.touch #baupanel .zeile button { font-size: 14px; }
 #game #hud {
   top: 56px; left: auto; right: 10px; width: 240px; min-height: 0; padding: 10px; gap: 4px;
   flex-direction: column; align-items: stretch; border-radius: 12px; pointer-events: auto; z-index: 6;
+  --ab: 56px; max-height: calc(100vh - var(--ab) - 10px); max-height: calc(100dvh - var(--ab) - 10px - env(safe-area-inset-bottom, 0px));
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin;
 }
 #game #hud[hidden] { display: none; }
+#game #hud > * { flex-shrink: 0; }
 #game #hud strong { margin: 0 0 2px; padding: 0 4px; }
 #game #hud #status { margin: 0 0 6px; padding: 0 4px; }
 #game #hud a, #game #hud button:not(#coinsBtn) {
@@ -825,7 +828,7 @@ body.touch #game #hud .nurDesktop { display: none; }
 #coinsBtn .muenze { font-size: 15px; }
 #coinsBtn b { font-variant-numeric: tabular-nums; }
 body.touch #menuBtn { top: 6px; right: 6px; width: 36px; height: 36px; }
-body.touch #game #hud { top: 48px; right: 6px; }
+body.touch #game #hud { --ab: 48px; top: 48px; right: 6px; }
 body.touch #hudLinks { top: 6px; left: 6px; }
 body.touch #hudLinks #spielerZahl, body.touch #hudLinks #tacho { height: 30px; padding: 0 9px; font-size: 12px; }
 
