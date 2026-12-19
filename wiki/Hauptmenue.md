@@ -30,6 +30,11 @@ Wer nicht angemeldet ist, bekommt **einmal pro Sitzung** vor dem Menü einen Dia
 
 Der Text dazu: mit Konto bleibt dein Haus nach dem Verlassen 10 Minuten stehen, Fahrzeuge und Coins bleiben erhalten. Solange der Dialog offen ist, bleibt das Menü unsichtbar. Meldet man sich währenddessen an, schließt er sich selbst. „Gespielt wird als Gast“ merkt sich der Browser nur für die Sitzung.
 
+## Kamerafahrt
+Beim Start fliegt die Kamera hinter dem Menü einmal über die Welt (rund 110 Sekunden, danach von vorne): durch die Wolken zum Hafen, um die Stadt herum, durch eine Strassenschlucht und in einer Spirale um den höchsten Turm. Dabei gilt immer Abendlicht, die Serverzeit gilt wieder ab dem Spielen. Nur beim ersten Öffnen: über Esc zeigt das Menü wie bisher das Haus bzw das Spiel. Bei reduzierter Bewegung (Systemeinstellung) gibt es keine Fahrt.
+
+Die Strecke steht als Liste in `kamerafahrt.js` (`DREHBUCH`: Sekunde, x, y, z, optional ein Blickziel). Wird die Stadt oder das Gelände umgebaut, muss die Strecke geprüft werden, Häusern weicht sie nicht selbst aus.
+
 ## Esc
 Esc führt zurück ins Hauptmenü, wenn es sonst nichts zu schließen gibt. Ein offenes Panel (Einstellungen, Hausauswahl, Kiste, Dialog) schließt sich zuerst selbst. Im geöffneten „Mehr“ geht Esc eine Ebene zurück. Die Editoren behandeln Esc selbst. Im HUD gibt es zusätzlich einen Knopf „Hauptmenü“.
 
