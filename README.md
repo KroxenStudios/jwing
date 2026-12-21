@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="images/junkwing-logo.png" alt="Junkwing" width="320">
+  <img src="https://github.com/KroxenStudios/jwing/blob/main/images/junkwing-logo.png" alt="Junkwing" width="320">
 </p>
 
 <h3 align="center">Build a vehicle out of parts. Drive it, fly it, or fight with it. Together with other players, in your browser.</h3>
@@ -7,9 +7,8 @@
 <p align="center">
   <a href="https://kroxenstudios.github.io/jwing"><b>Play now</b></a>
   &nbsp;·&nbsp;
-  <a href="https://kroxenstudios.github.io/Junkwing/">About</a>
+  <a href="https://kroxenstudios.github.io/">About</a>
   &nbsp;·&nbsp;
-  <a href="https://github.com/KroxenStudios/Junkwing/wiki">Wiki</a>
 </p>
 
 ---
