@@ -23,18 +23,6 @@ body.seite { background: #0c1522; }
 .profilZahlen { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); }
 .profilFreund { justify-content: flex-start; }
 
-/* konto-seite mit live-vorschau rechts */
-body.breit .seitenInhalt { max-width: 1000px; }
-.kontoLayout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
-.vorschau { position: sticky; top: 64px; display: grid; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel-solid); text-align: center; }
-.vorschau small { color: var(--muted); font-size: 12px; }
-#vorschau3d { height: 400px; border-radius: 12px; background: radial-gradient(circle at 50% 35%, #1f2d44, #0f1623); overflow: hidden; }
-@media (max-width: 760px) {
-  .kontoLayout { grid-template-columns: 1fr; }
-  .vorschau { position: static; order: -1; }
-  #vorschau3d { height: 300px; }
-}
-
 /* moderation */
 .moderation { display: grid; gap: 14px; }
 .meldeKarte { display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: #ffffff08; }
