@@ -36,6 +36,7 @@ const store = {
 
 const zugang = kroxKonto({ client: "junkwing", basis: BASE, token: () => store.get(TOKEN_KEY) });
 
+const SUPPORT = "KroxenStudios@proton.me";
 const FEHLER = {
   faktor_noetig: ["Dafür brauchst du kurz deinen zweiten Faktor.", "This briefly needs your second factor."],
   passwort_noetig: ["Du bist per Anklopfen angemeldet. Dafür braucht es dein Passwort.", "You signed in by knocking. This needs your password."],
@@ -69,7 +70,8 @@ const FEHLER = {
   ort_belegt: ["Zu nah an einem anderen Dauerobjekt (40 m Abstand).", "Too close to another persistent object (40 m spacing)."],
   zu_weit_voraus: ["Höchstens 90 Tage im Voraus.", "At most 90 days in advance."],
   geschuetzt: ["Das Betreiber-Konto lässt sich hier nicht löschen.", "The operator account cannot be deleted here."],
-  gesperrt: ["Dieses Konto wurde vom Moderator gesperrt.", "This account was suspended by a moderator."],
+  gesperrt: [`Dieses Konto wurde vom Moderator gesperrt. Support: ${SUPPORT}`, `This account was suspended by a moderator. Support: ${SUPPORT}`],
+  netz_gesperrt: [`Dein Netz ist für Konten gesperrt. Support: ${SUPPORT}`, `Accounts are blocked from your network. Support: ${SUPPORT}`],
   blockiert: ["Du hast dieses Konto blockiert.", "You have blocked this account."],
   schon_gemeldet: ["Das hast du schon gemeldet.", "You already reported this."],
   bild_ungueltig: ["Das Vorschaubild ist ungültig.", "The preview image is invalid."],
@@ -151,7 +153,7 @@ function profilUebernehmen(p) {
   if (p.name || p.color || LOOK_FELDER.some(k => p[k])) {
     let ch = {};
     try { ch = JSON.parse(store.get("characterSettings") || "{}"); } catch {}
-    if (p.name) ch.name = p.name;
+    if (p.name) ch.name = p.name; else delete ch.name;
     if (p.color) ch.color = p.color;
     for (const k of LOOK_FELDER) if (p[k]) ch[k] = p[k];
     store.set("characterSettings", JSON.stringify(ch));
@@ -164,8 +166,6 @@ function profilUebernehmen(p) {
 let hooks = { getPlan: () => null, setPlan: () => {} };
 let hud, knopf, dialog, inhalt;
 let garage = [];
-let seite = false;
-let meinProfil = { bio: "", created: 0 };
 let freundeSet = new Set();
 let klopft = false;
 
@@ -278,7 +278,6 @@ async function abgleichen(frisch = false) {
   }
   store.set(USER_KEY, me.username);
   standSetzen({ coins: me.coins, owned: me.owned, streak: me.streak, streakShow: me.streakShow, fx: me.fx, dev: me.dev, devOffen: me.devOffen, ref: me.ref });
-  meinProfil = { bio: me.bio || "", created: me.created || 0 };
   ladeFreunde();
   ladeBlockiert();
   verwalter = !!me.admin;
@@ -302,7 +301,6 @@ async function abgleichen(frisch = false) {
     if (geaendert) { window.LADE?.merke(); location.reload(); return true; }
   }
 
-  if (seite) return false;
   if (me.garage.some(g => g.slot === "auto")) {
     try {
       const cloud = await anfrage("GET", "/garage/auto");
@@ -354,7 +352,7 @@ let hinweisArt = "";
 
 function zeige() {
   inhalt.replaceChildren();
-  if (!seite && !(pflicht && !angemeldet())) inhalt.append(el("button", { type: "button", class: "kontoZu", textContent: "✕", ariaLabel: L("Schließen", "Close"), onclick: () => dialog.close() }));
+  if (!(pflicht && !angemeldet())) inhalt.append(el("button", { type: "button", class: "kontoZu", textContent: "✕", ariaLabel: L("Schließen", "Close"), onclick: () => dialog.close() }));
   const warnung = angemeldet() ? warnungLesen() : null;
   if (warnung) {
     inhalt.append(el("div", { class: "kontoMeldung fehler kontoWarnung", role: "alert" },
@@ -365,7 +363,7 @@ function zeige() {
 
   if (angemeldet()) zeigeKonto();
   else zeigeFormular();
-  if (!seite) inhalt.append(el("p", { class: "seitenFuss" }, el("a", { href: "datenschutz.html", target: "_blank", rel: "noopener", textContent: L("Datenschutz", "Privacy") }), " · ", el("a", { href: "lizenzen.html", target: "_blank", rel: "noopener", textContent: L("Lizenzen", "Licences") })));
+  inhalt.append(el("p", { class: "seitenFuss" }, el("a", { href: "datenschutz.html", target: "_blank", rel: "noopener", textContent: L("Datenschutz", "Privacy") }), " · ", el("a", { href: "lizenzen.html", target: "_blank", rel: "noopener", textContent: L("Lizenzen", "Licences") })));
 }
 
 function meldung() {
@@ -408,11 +406,11 @@ function charakterEditor() {
     el("p", { class: "kontoInfo", textContent: L("Name und Outfit-Farbe sehen alle im Raum. Ohne Namen wird dein Kontoname benutzt, sonst „Gast“.", "Everyone in the room sees your name and outfit colour. Without a name your account name is used, otherwise “Guest”.") }));
 }
 
+const kontoLink = (teil, text) => el("a", { class: "kontoSeite", href: `${zugang.seite}#${teil}`, ...(pflicht ? {} : { target: "_blank", rel: "noopener" }), textContent: text });
+
 function charakterBox() {
-  if (seite) return charakterEditor();
-  return el("div", { class: "kontoBox" },
-    el("h3", { textContent: L("Spielfigur", "Player") }),
-    el("a", { class: "kontoSeite", href: "konto.html#charakter", textContent: L("Name und Outfit-Farbe im Konto anpassen →", "Customise name and outfit colour in your account →") }));
+  if (!angemeldet()) return charakterEditor();
+  return kontoLink("figur", L("Spielfigur anpassen →", "Customise your player →"));
 }
 
 function zeigeFormular() {
@@ -430,98 +428,6 @@ function zeigeFormular() {
 function klopfHinweis() {
   return klopft ? el("div", { class: "kontoMeldung fehler", role: "alert" }, L("Jemand klopft an deinem Konto an. ", "Someone is knocking at your account. "),
     el("a", { href: zugang.seite, target: "_blank", rel: "noopener", textContent: L("Ansehen", "View") })) : "";
-}
-
-const sterneText = (avg, n) => (n ? `★ ${avg.toFixed(1)} (${n})` : L("noch keine Bewertung", "no ratings yet"));
-
-function profilBox() {
-  const name = store.get(USER_KEY) || "";
-  const bio = el("textarea", { maxLength: 200, rows: 3, placeholder: L("Erzähl etwas über dich (max. 200 Zeichen) – sichtbar für alle", "Tell something about yourself (max. 200 characters) – visible to everyone"), value: meinProfil.bio || "" });
-  const form = el("form", { class: "kontoForm", onsubmit: async e => {
-    e.preventDefault();
-    try {
-      const r = await anfrage("PUT", "/bio", { bio: bio.value });
-      meinProfil.bio = r.bio;
-      setzeHinweis(L("Gespeichert.", "Saved."), "ok");
-    } catch (err) { setzeHinweis(fehlerText(err.message)); }
-  } }, bio, el("button", { type: "submit", textContent: L("Bio speichern", "Save bio") }));
-  return el("div", { class: "kontoBox" },
-    el("h3", { textContent: L("Öffentliches Profil", "Public profile") }),
-    el("p", { class: "kontoInfo" }, L("Dabei sind sichtbar: Benutzername, Bio, Beitrittsdatum und deine veröffentlichten Fahrzeuge. ", "Visible: username, bio, join date and your published vehicles. "),
-      el("a", { href: `profil.html?u=${encodeURIComponent(name)}`, textContent: L("Profilseite ansehen →", "View profile page →") })),
-    form);
-}
-
-function freundeBox() {
-  const box = el("div", { class: "kontoBox" }, el("h3", { textContent: L("Freunde", "Friends") }));
-  const innen = el("div", { class: "kontoBox" }, el("p", { class: "kontoInfo", textContent: L("Lade …", "Loading …") }));
-  box.append(innen);
-
-  const aktion = async (m, pfad, body) => {
-    try { await anfrage(m, pfad, body); await fuelle(); } catch (e) { setzeHinweis(fehlerText(e.message)); }
-  };
-  const profilLink = n => el("a", { href: `profil.html?u=${encodeURIComponent(n)}`, textContent: n });
-  const fuelle = async () => {
-    const f = await ladeFreunde();
-    if (!f) { innen.replaceChildren(el("p", { class: "kontoInfo", textContent: fehlerText("") })); return; }
-    const teile = [];
-    if (f.incoming.length) {
-      teile.push(el("h4", { textContent: L("Anfragen an dich", "Requests to you") }),
-        el("ul", { class: "kontoGarage" }, ...f.incoming.map(n => el("li", {}, el("span", {}, profilLink(n)),
-          el("button", { type: "button", class: "primaer", textContent: L("Annehmen", "Accept"), onclick: () => aktion("POST", "/friends/accept", { name: n }) }),
-          el("button", { type: "button", textContent: L("Ablehnen", "Decline"), onclick: () => aktion("POST", "/friends/decline", { name: n }) })))));
-    }
-    teile.push(el("ul", { class: "kontoGarage" },
-      ...(f.friends.length ? f.friends.map(n => el("li", {}, el("span", {}, "★ ", profilLink(n)),
-        el("button", { type: "button", textContent: L("Entfernen", "Remove"), onclick: () => { if (confirm(L(`${n} aus den Freunden entfernen?`, `Remove ${n} from your friends?`))) aktion("DELETE", "/friends/" + encodeURIComponent(n)); } })))
-        : [el("li", { class: "leer", textContent: L("Noch keine Freunde. Such unten einen Namen oder klick im Spiel auf einen Spieler.", "No friends yet. Search a name below or click a player in the game.") })]
-      )));
-    if (f.outgoing.length) {
-      teile.push(el("h4", { textContent: L("Gesendete Anfragen", "Sent requests") }),
-        el("ul", { class: "kontoGarage" }, ...f.outgoing.map(n => el("li", {}, el("span", {}, profilLink(n)),
-          el("button", { type: "button", textContent: L("Zurückziehen", "Cancel"), onclick: () => aktion("DELETE", "/friends/" + encodeURIComponent(n)) })))));
-    }
-    const nameFeld = el("input", { type: "text", maxLength: 20, placeholder: L("Benutzername", "Username"), autocapitalize: "none", spellcheck: false, required: true });
-    teile.push(el("form", { class: "kontoCharakter", onsubmit: async e => {
-      e.preventDefault();
-      try {
-        const r = await anfrage("POST", "/friends/request", { name: nameFeld.value.trim() });
-        await fuelle();
-        hinweis = r.friend === "friends" ? L("Ihr seid jetzt befreundet.", "You are now friends.") : L("Anfrage gesendet.", "Request sent.");
-        hinweisArt = "ok";
-      } catch (err) { setzeHinweis(fehlerText(err.message)); }
-    } }, nameFeld, el("button", { type: "submit", textContent: L("Anfrage senden", "Send request") })));
-    innen.replaceChildren(...teile);
-  };
-  fuelle();
-  return box;
-}
-
-function blockBox() {
-  const liste = el("ul", { class: "kontoGarage" });
-  const fuelle = async () => {
-    await ladeBlockiert();
-    liste.replaceChildren(...(blockiertSet.size ? [...blockiertSet].sort().map(n => el("li", {},
-      el("span", {}, el("a", { href: `profil.html?u=${encodeURIComponent(n)}`, textContent: n })),
-      el("button", { type: "button", textContent: L("Aufheben", "Unblock"), onclick: async () => {
-        try { await anfrage("DELETE", "/blocks/" + encodeURIComponent(n)); await fuelle(); } catch (e) { setzeHinweis(fehlerText(e.message)); }
-      } })))
-      : [el("li", { class: "leer", textContent: L("Du hast niemanden blockiert.", "You have not blocked anyone.") })]));
-  };
-  fuelle();
-  return el("div", { class: "kontoBox" }, el("h3", { textContent: L("Blockierte Konten", "Blocked accounts") }), liste,
-    el("p", { class: "kontoInfo", textContent: L("Von blockierten Konten siehst du keine Chatnachrichten und keine Fahrzeuge; sie können dir keine Freundschaftsanfragen schicken.", "You see no chat messages or vehicles from blocked accounts, and they cannot send you friend requests.") }));
-}
-
-function fahrzeugeBox() {
-  const liste = el("ul", { class: "kontoGarage" }, el("li", { class: "leer", textContent: L("Lade …", "Loading …") }));
-  anfrage("GET", "/models/mine").then(d => {
-    liste.replaceChildren(...(d.models.length ? d.models.map(m => el("li", {},
-      el("span", { textContent: m.title }),
-      el("small", { textContent: `${m.status === "approved" ? sterneText(m.avg, m.n) + " · " + m.downloads + " Downloads" : L("In Prüfung", "In review")}` })))
-      : [el("li", { class: "leer", textContent: L("Noch nichts hochgeladen. Im Hangar im Spiel kannst du Fahrzeuge veröffentlichen.", "Nothing uploaded yet. Use the hangar in the game to publish vehicles.") })]));
-  }).catch(() => liste.replaceChildren(el("li", { class: "leer", textContent: fehlerText("") })));
-  return el("div", { class: "kontoBox" }, el("h3", { textContent: L("Meine Fahrzeuge", "My vehicles") }), liste);
 }
 
 function zeigeKonto() {
@@ -557,16 +463,12 @@ function zeigeKonto() {
 
   inhalt.append(
     el("h2", { textContent: `${store.get(USER_KEY) || ""}` }),
-    seite ? "" : chatZugang(),
+    chatZugang(),
     el("p", { class: "kontoInfo", textContent: L("Name, Farbe, Einstellungen und das zuletzt gebaute Fahrzeug werden automatisch synchronisiert.", "Name, colour, settings and your latest build sync automatically.") }),
     meldung(),
     klopfHinweis(),
-    el("a", { class: "kontoSeite", href: zugang.seite, target: "_blank", rel: "noopener", textContent: L("Sicherheit: Passwort, zweiter Faktor, Geräte, Löschen →", "Security: password, second factor, devices, deletion →") }),
-    seite ? "" : el("a", { class: "kontoSeite", href: "konto.html", textContent: L("Konto verwalten: Profil, Freunde, Fahrzeuge →", "Manage account: profile, friends, vehicles →") }),
-    (seite && verwalter) ? el("a", { class: "kontoSeite", href: BASE + "/moderation/", target: "_blank", rel: "noopener", textContent: L("Moderation öffnen →", "Open moderation →") }) : "",
-    ...(seite ? [profilBox(), freundeBox(), blockBox(), fahrzeugeBox()] : []),
+    kontoLink("", L("Konto und Einstellungen: Profil, Freunde, Sicherheit →", "Account and settings: profile, friends, security →")),
     charakterBox(),
-    streakBox(),
     el("h3", { textContent: L("Garage", "Garage") }), liste, speichern,
     el("div", { class: "kontoLinks" },
       el("button", { type: "button", textContent: L("Abmelden", "Sign out"), onclick: () => abmelden() }))
@@ -579,17 +481,6 @@ function chatZugang() {
     dialog.close();
     window.dispatchEvent(new Event("krox-chat"));
   } });
-}
-
-function streakBox() {
-  const an = el("input", { type: "checkbox", checked: stand.streakShow });
-  an.onchange = async () => {
-    try { await anfrage("PUT", "/streak", { show: an.checked }); standSetzen({ streakShow: an.checked }); } catch (e) { an.checked = !an.checked; setzeHinweis(fehlerText(e.message)); }
-  };
-  return el("div", { class: "feld" },
-    el("h3", { textContent: L("Login-Streak", "Login streak") }),
-    el("p", { class: "kontoInfo", textContent: L(`Aktuell ${stand.streak} Tag${stand.streak === 1 ? "" : "e"} in Folge.`, `Currently ${stand.streak} day${stand.streak === 1 ? "" : "s"} in a row.`) }),
-    el("label", {}, an, " ", L("Streak öffentlich auf meinem Profil zeigen (nur die Zahl, keine Uhrzeit)", "Show my streak on my public profile (number only, no time)")));
 }
 
 function baueOberflaeche() {
@@ -616,7 +507,7 @@ function baueOberflaeche() {
 // in der desktop-app (einmal anmelden, token bleibt lokal gespeichert) ist ein konto pflicht
 const pflicht = !!window.JUNKWING_DESKTOP;
 function pflichtPruefen() {
-  if (!pflicht || !dialog || seite) return;
+  if (!pflicht || !dialog) return;
   document.body.classList.toggle("kontoPflicht", !angemeldet());
   if (angemeldet()) { if (dialog.open) dialog.close(); return; }
   if (!dialog.open) { offlineHinweis(); zeige(); dialog.showModal(); }
@@ -633,19 +524,11 @@ if (pflicht) {
   addEventListener("online", () => { if (dialog?.open && !angemeldet()) { offlineHinweis(); zeige(); } });
 }
 
-function einbetten(container) {
-  seite = true;
-  inhalt = container;
-  dialog = { open: true, close: () => { location.href = "index.html"; } };
-  zeige();
-  ankommen().then(async da => {
-    if (!da && angemeldet()) await abgleichen(false);
-    zeige();
-  });
-}
-
 export const Konto = {
-  einbetten,
+  async weiterleiten() {
+    if (await ankommen()) return "index.html";
+    return zugang.seite + location.hash.replace("charakter", "figur");
+  },
   freunde: () => freundeSet,
   ladeFreunde,
   async ticket() {

@@ -97,6 +97,7 @@
       <li>Anmelde-Sitzungen (nur als Hash, 60 Tage gültig) mit Anwendung, Browser, System und Land, damit du sie im Konto einzeln beenden kannst,</li>
       <li>falls du ihn einrichtest: deinen zweiten Faktor (öffentlicher Schlüssel eines Passkeys oder verschlüsseltes Geheimnis einer Authenticator-App),</li>
       <li>ein Sicherheitsprotokoll (Zeitpunkt, Ereignis, Anwendung, Browser, System, Land, gekürzte IP-Adresse), 30 Tage lang, für dich im Konto sichtbar, danach bleibt nur eine Tagessumme ohne Bezug zu dir,</li>
+      <li>zum Schutz vor Angriffen: aus deiner IP-Adresse berechnen wir bei An- und Fehlanmeldungen eine verschlüsselte Kennung und behalten sie mit dem Konto 24 Stunden. Fällt ein Netz auf (viele Konten oder falsche Passwörter in kurzer Zeit), bleiben Kennung, Land und Anzahl bis 30 Tage nach dem letzten Vorfall gespeichert. Solche Netze können wir von Hand sperren, bis die Sperre endet oder aufgehoben wird,</li>
       <li>Nutzungszahlen (siehe unten),</li>
       <li>dein Profil (Name, Farbe, Aussehen, Sprache, Einstellung zum Treibstoffverbrauch) und optional eine Bio (max. 200 Zeichen),</li>
       <li>deine Freundesliste (wer mit wem befreundet ist oder eine Anfrage gesendet hat),</li>
@@ -271,6 +272,7 @@
       <li>sign-in sessions (as a hash only, valid for 60 days) with application, browser, system and country, so you can end them one by one in your account,</li>
       <li>if you set one up: your second factor (public key of a passkey or the encrypted secret of an authenticator app),</li>
       <li>a security log (time, event, application, browser, system, country, shortened IP address), kept for 30 days and visible to you in your account; after that only a daily total without any link to you remains,</li>
+      <li>to protect against attacks: on successful and failed sign-ins we derive a keyed ID from your IP address and keep it with the account for 24 hours. If a network stands out (many accounts or wrong passwords in a short time), the ID, country and counts are kept until 30 days after the last incident. We can block such networks manually until the block ends or is lifted,</li>
       <li>usage figures (see below),</li>
       <li>your profile (name, colour, look, language, fuel-use setting) and optionally a bio (max. 200 characters),</li>
       <li>your friends list (who is friends with whom or has sent a request),</li>
