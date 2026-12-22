@@ -2,7 +2,7 @@ import { el } from "./profil.js";
 
 const L = (de, en) => (window.WG ? WG.L(de, en) : de);
 
-const GROESSE = 600;
+const GROESSE = 600, DOPPELKLICK = 350;
 const ruhig = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 const fehlerTexte = {
@@ -70,7 +70,7 @@ export function startRad({ konto }) {
 
   let stand = null, dreht = false, uhr = null, prueft = false;
   let felder = [], gemalt = "";
-  let winkel = 0, startOffen = true;
+  let winkel = 0, startOffen = true, abkuerzen = null;
 
   const knopf = el("button", { type: "button", id: "radBtn", title: L("Tägliches Glücksrad", "Daily wheel of fortune"), onclick: () => oeffnen() });
   hud.insertBefore(knopf, document.getElementById("chatBtn") || document.getElementById("raumBtn") || document.getElementById("kontoBtn") || null);
@@ -80,7 +80,7 @@ export function startRad({ konto }) {
   const scheibe = el("div", { class: "radScheibe" }, canvas);
   const zeiger = el("div", { class: "radZeiger", ariaHidden: "true" });
   const ergebnis = el("p", { class: "radErgebnis", ariaLive: "polite" });
-  const drehKnopf = el("button", { type: "button", class: "primaer", onclick: () => drehen() });
+  const drehKnopf = el("button", { type: "button", class: "primaer", onclick: () => dreht ? abkuerzen?.() : drehen() });
   const zu = el("button", { type: "button", class: "kontoZu", textContent: "✕", ariaLabel: L("Schließen", "Close"), onclick: () => { if (!dreht) dialog.close(); } });
   const serieText = el("p", { class: "radSerie" });
   const treppe = el("ol", { class: "radTreppe" });
@@ -209,15 +209,23 @@ export function startRad({ konto }) {
     const von = winkel % 360;
     const bis = von + runden * 360 + ((ziel - von) % 360 + 360) % 360;
     const t0 = performance.now();
+    let eilig = false;
     await new Promise(fertig => {
       const schritt = jetzt => {
-        const t = Math.min(1, (jetzt - t0) / dauer);
+        const t = eilig ? 1 : Math.min(1, (jetzt - t0) / dauer);
         winkelSetzen(von + (bis - von) * leicht(t));
+        if (!abkuerzen && jetzt - t0 > DOPPELKLICK) {
+          abkuerzen = () => { eilig = true; };
+          drehKnopf.textContent = L("Überspringen", "Skip");
+          drehKnopf.disabled = false;
+        }
         if (t < 1) requestAnimationFrame(schritt);
         else fertig();
       };
       requestAnimationFrame(schritt);
     });
+    abkuerzen = null;
+    drehKnopf.disabled = true;
     let text;
     if (r.art === "coins") {
       text = L(`${r.wert} Coins gewonnen`, `Won ${r.wert} coins`);
