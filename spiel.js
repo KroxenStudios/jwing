@@ -73,66 +73,6 @@ import { erzeugeLaeden } from "./laden.js";
 import { Behaelter, erzeugeInventarUi, hash53, neuerCode, registriere as registriereDinge } from "./inventar.js";
 import { erzeugeDingEditor } from "./dingeditor.js";
 
-const SPIELZEIT_URL = "https://krox-accounts.kroxenstudios.workers.dev/playtime";
-
-let letzteMessung = performance.now();
-let sichtbar = document.visibilityState === "visible";
-let ausstehendMs = 0;
-let sendet = false;
-
-function sammleSpielzeit() {
-  const jetzt = performance.now();
-  if (sichtbar) ausstehendMs += jetzt - letzteMessung;
-  letzteMessung = jetzt;
-}
-
-async function sendeSpielzeit(keepalive = false) {
-  sammleSpielzeit();
-
-  let token;
-  try {
-    token = localStorage.getItem("krox-token");
-  } catch {
-    return;
-  }
-  if (!token || sendet) return;
-
-  const sekunden = Math.floor(ausstehendMs / 1000);
-  if (sekunden < 1) return;
-
-  ausstehendMs -= sekunden * 1000;
-  sendet = true;
-
-  try {
-    const antwort = await fetch(SPIELZEIT_URL, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        authorization: `Bearer ${token}`
-      },
-      body: JSON.stringify({ seconds: sekunden }),
-      keepalive
-    });
-
-    if (!antwort.ok) throw new Error(`HTTP ${antwort.status}`);
-  } catch (fehler) {
-    ausstehendMs += sekunden * 1000;
-    console.warn("Spielzeit konnte nicht gesendet werden:", fehler);
-  } finally {
-    sendet = false;
-  }
-}
-
-setInterval(() => void sendeSpielzeit(), 60_000);
-
-document.addEventListener("visibilitychange", () => {
-  sammleSpielzeit();
-  sichtbar = document.visibilityState === "visible";
-  if (!sichtbar) void sendeSpielzeit(true);
-});
-
-window.addEventListener("pagehide", () => void sendeSpielzeit(true));
-
 const $ = s => document.querySelector(s);
 
 const EN = !!window.WG && WG.lang === "en";
@@ -6202,7 +6142,7 @@ document.body.classList.add("bau");
 baueBauansicht();
 aktualisiereSchilder();
 verbinde();
-Konto.start({ getPlan: () => BAU.kompakt(plan), setPlan: planAusKonto, paketWarnung });
+Konto.start({ getPlan: () => BAU.kompakt(plan), setPlan: planAusKonto, paketWarnung, meldung });
 startPopups();
 startWerbung();
 startEntwickler({

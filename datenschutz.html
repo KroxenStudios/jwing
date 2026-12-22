@@ -22,8 +22,8 @@
     <h1>Datenschutzerklärung</h1>
 
     <p class="note"><b>Kurz gesagt:</b> Beim Aufruf der Startseite und beim Start von Junkwing
-      wird anonym ein Besuch gezählt (GoatCounter). Es werden keine Cookies gesetzt, keine Nutzerprofile
-      angelegt und keine Daten zu Werbezwecken verwendet. Dein Spielstand bleibt in deinem Browser,
+      wird anonym ein Besuch gezählt (GoatCounter). Ohne Konto werden keine Cookies gesetzt. Mit Konto zählen wir Starts und
+      aktive Minuten (abschaltbar, siehe Abschnitt 6). Keine Daten werden zu Werbezwecken verwendet. Dein Spielstand bleibt in deinem Browser,
       außer du legst freiwillig ein Konto an (siehe Abschnitt 6).
       Nur beim Mehrspieler-Spiel Junkwing werden Name, Farbe, Position, dein Fahrzeug-Bauplan und Chatnachrichten an
       unseren Server übertragen, solange du im Raum bist.</p>
@@ -93,7 +93,10 @@
       <li>dein Passwort nie im Klartext: dein Browser berechnet daraus einen Schlüssel, den wir auf dem
         Server nochmals mit Zufallswert (Salt) verschlüsseln (Hash). Es gibt keine E-Mail-Adresse,
         deshalb bekommst du einen Wiederherstellungscode, den wir ebenfalls nur als Hash speichern,</li>
-      <li>Anmelde-Sitzungen (nur als Hash, 60 Tage gültig),</li>
+      <li>Anmelde-Sitzungen (nur als Hash, 60 Tage gültig) mit Anwendung, Browser, System und Land, damit du sie im Konto einzeln beenden kannst,</li>
+      <li>falls du ihn einrichtest: deinen zweiten Faktor (öffentlicher Schlüssel eines Passkeys oder verschlüsseltes Geheimnis einer Authenticator-App),</li>
+      <li>ein Sicherheitsprotokoll (Zeitpunkt, Ereignis, Anwendung, Browser, System, Land, gekürzte IP-Adresse), 30 Tage lang, für dich im Konto sichtbar,</li>
+      <li>Nutzungszahlen (siehe unten),</li>
       <li>dein Profil (Name, Farbe, Aussehen, Sprache, Einstellung zum Treibstoffverbrauch) und optional eine Bio (max. 200 Zeichen),</li>
       <li>deine Freundesliste (wer mit wem befreundet ist oder eine Anfrage gesendet hat),</li>
       <li>deine Sternebewertungen für Fahrzeuge (1–5 Sterne, je Fahrzeug eine),</li>
@@ -102,6 +105,18 @@
     <p>Dein Browser speichert dafür lokal (Local Storage) die Einträge <code>krox-token</code>,
       <code>krox-user</code>, <code>krox-sync</code>, <code>krox-plan-t</code> und <code>krox-admin</code>.
       Sie dienen nur dem Anmelden und Abgleichen und werden beim Abmelden gelöscht.</p>
+    <p><b>Konto-Seite:</b> Angemeldet wird zentral auf krox-accounts.kroxenstudios.workers.dev. Dort setzen wir ein einziges, technisch
+      nötiges Cookie (<code>__Host-krox</code>, 60 Tage), damit du in allen Anwendungen von KroxenStudios angemeldet bist. Es dient nicht
+      der Verfolgung und endet mit dem Abmelden.</p>
+    <p><b>Nutzungszahlen:</b> Um zu wissen, wie oft und wie lange unsere Anwendungen genutzt werden, zählen wir je Konto, Tag und
+      Anwendung: Starts, aktive Minuten (in Schritten von 5 Minuten) und die Version. Klickwege, Inhalte oder IP-Adressen gehören nicht
+      dazu. Ohne Konto zählen wir nur in eine gemeinsame Summe; gegen Missbrauch dient dabei ein Hash der IP-Adresse, der nach
+      spätestens 24 Stunden gelöscht wird. Die Zahlen je Konto werden nach 13 Monaten zu Summen ohne Konto zusammengefasst. Du kannst
+      das Zählen auf der Konto-Seite abschalten, das löscht auch die bisherigen Zahlen; das Browser-Signal „Global Privacy Control“
+      beachten wir ebenfalls. Rechtsgrundlage ist unser berechtigtes Interesse an belastbaren Nutzungszahlen (Art. 6 Abs. 1 lit. f DSGVO).</p>
+    <p><b>Anklopfen:</b> Nur wenn du es im Konto erlaubst, kann sich ein neues Gerät mit deinem Benutzernamen melden. Du siehst dann
+      Browser, System, IP-Adresse und ungefähren Ort des anfragenden Geräts. Die Anfrage gilt 5 Minuten und wird kurz danach gelöscht,
+      eine abgelehnte nach rund einer Stunde.</p>
     <p><b>Missbrauchsschutz:</b> Um Passwort-Raten und Massenregistrierungen zu verhindern, zählen wir
       Fehlversuche und Registrierungen je Benutzername und je IP-Adresse (nach vier Fehlversuchen gibt es eine Pause von 15 Minuten).
       Am Konto selbst wird außerdem vermerkt, wie viele Anmeldeversuche seit deiner letzten Anmeldung fehlgeschlagen sind und wann der
@@ -178,15 +193,15 @@
     <p>Du hast das Recht auf Auskunft, Berichtigung, Löschung und Widerspruch. Schreib dazu einfach
       an die oben genannte Adresse; dein Konto kannst du auch selbst im Spiel löschen. Du kannst die Zählung auch mit einem Content-Blocker verhindern.</p>
 
-    <p><small>Stand: November 2026 (Konto, Profile, Freunde, Bewertungen, Räume, Blockieren, Melden, Fehlversuch-Hinweis, Zählpixel ergänzt)</small></p>
+    <p><small>Stand: Dezember 2026 (Konto-Seite, Nutzungszahlen, zweiter Faktor, Anklopfen, Konto, Profile, Freunde, Bewertungen, Räume, Blockieren, Melden, Fehlversuch-Hinweis, Zählpixel ergänzt)</small></p>
     </div>
     <div data-lang="en" hidden>
     <p><a href="index.html">← Back to the game</a></p>
     <h1>Privacy Policy</h1>
 
     <p class="note"><b>In short:</b> When the start page is opened and when Junkwing starts, one
-      visit is counted anonymously (GoatCounter). No cookies are set, no user profiles are created and
-      no data is used for advertising. Your game progress stays in your browser unless you voluntarily create an account (see section 6). Only in the
+      visit is counted anonymously (GoatCounter). Without an account no cookies are set. With an account we count starts and
+      active minutes (can be turned off, see section 6). No data is used for advertising. Your game progress stays in your browser unless you voluntarily create an account (see section 6). Only in the
       multiplayer game Junkwing are your name, colour, position, your vehicle design and chat messages sent to our
       server while you are in the room.</p>
 
@@ -252,7 +267,10 @@
       <li>your password never in plain text: your browser derives a key from it, which the server
         hashes again with a random salt. There is no email address, so you get a recovery code, which
         we also store only as a hash,</li>
-      <li>sign-in sessions (as a hash only, valid for 60 days),</li>
+      <li>sign-in sessions (as a hash only, valid for 60 days) with application, browser, system and country, so you can end them one by one in your account,</li>
+      <li>if you set one up: your second factor (public key of a passkey or the encrypted secret of an authenticator app),</li>
+      <li>a security log (time, event, application, browser, system, country, shortened IP address), kept for 30 days and visible to you in your account,</li>
+      <li>usage figures (see below),</li>
       <li>your profile (name, colour, look, language, fuel-use setting) and optionally a bio (max. 200 characters),</li>
       <li>your friends list (who is friends with whom or has sent a request),</li>
       <li>your star ratings for vehicles (1–5 stars, one per vehicle),</li>
@@ -261,6 +279,18 @@
     <p>For this your browser stores the Local Storage entries <code>krox-token</code>,
       <code>krox-user</code>, <code>krox-sync</code>, <code>krox-plan-t</code> and <code>krox-admin</code>.
       They are used only for signing in and syncing and are removed when you sign out.</p>
+    <p><b>Account page:</b> Signing in happens centrally at krox-accounts.kroxenstudios.workers.dev. We set a single, technically necessary
+      cookie there (<code>__Host-krox</code>, 60 days) so that you are signed in to all KroxenStudios applications. It is not used for
+      tracking and ends when you sign out.</p>
+    <p><b>Usage figures:</b> To know how often and how long our applications are used, we count per account, day and application: starts,
+      active minutes (in steps of 5 minutes) and the version. Click paths, content or IP addresses are not included. Without an account
+      we only count into a shared total; to prevent abuse this uses a hash of the IP address that is deleted after 24 hours at the latest.
+      The per-account figures are merged into totals without an account after 13 months. You can turn counting off on the account page,
+      which also deletes the existing figures; we also respect the browser signal “Global Privacy Control”. The legal basis is our
+      legitimate interest in reliable usage figures (Art. 6(1)(f) GDPR).</p>
+    <p><b>Knocking:</b> Only if you allow it in your account can a new device announce itself with your username. You then see the browser,
+      system, IP address and approximate location of the requesting device. The request is valid for 5 minutes and deleted shortly after,
+      a declined one after about an hour.</p>
     <p><b>Abuse protection:</b> To prevent password guessing and mass registration we count failed
       attempts and registrations per username and per IP address (after four failed attempts there is a 15-minute pause).
       On the account itself we also record how many sign-in attempts have failed since your last sign-in and when the
@@ -334,7 +364,7 @@
     <p>You have the right to access, rectification, erasure and objection. Simply write to the
       address above; you can also delete your account yourself in the game. You can also prevent the counting with a content blocker.</p>
 
-    <p><small>As of: November 2026 (account, profiles, friends, ratings, rooms, blocking, reporting, failed-attempt notice and counting pixel added; English version is a courtesy translation; the German text is authoritative.)</small></p>
+    <p><small>As of: December 2026 (account page, usage figures, second factor, knocking, account, profiles, friends, ratings, rooms, blocking, reporting, failed-attempt notice and counting pixel added; English version is a courtesy translation; the German text is authoritative.)</small></p>
     </div>
   </main>
   <script src="datenschutz.js"></script>
