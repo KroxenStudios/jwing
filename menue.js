@@ -25,7 +25,12 @@ export function startMenue({ L, konto, aktionen, bereit = true }) {
 
   const tint = el("div", { id: "menueTint" });
   const wurzel = el("nav", { id: "hauptmenue", "aria-label": L("Hauptmenü", "Main menu") });
-  const titel = el("h1", {}, "Junkwing");
+  const kZeichen = () => {
+    const bild = document.createElement("template");
+    bild.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 180" width="1em" height="1em" role="img" aria-label="KroxenStudios"><rect width="180" height="180" rx="28"/><path fill="#fff" d="M37.5 27h21v53.5H65L112.5 27H137L91.5 80.5l53 72h-24L79 97.5h-6.5l-14 14v41h-21z"/></svg>`;
+    return bild.content;
+  };
+  const titel = el("h1", {}, kZeichen(), "Junkwing");
   const frage = el("div", { id: "anmeldeFrage", role: "dialog", "aria-modal": "true", "aria-label": L("Anmelden?", "Sign in?") });
   const liste = el("div", { class: "menueListe" });
 
@@ -91,7 +96,7 @@ export function startMenue({ L, konto, aktionen, bereit = true }) {
     wurzel.classList.toggle("weit", auf);
     burger.setAttribute("aria-expanded", String(auf));
     burger.setAttribute("aria-label", auf ? L("Zurück", "Back") : L("Mehr", "More"));
-    titel.textContent = auf ? L("Mehr", "More") : "Junkwing";
+    titel.replaceChildren(...(auf ? [L("Mehr", "More")] : [kZeichen(), "Junkwing"]));
   }
   wurzel.replaceChildren(el("div", { class: "menueKopf" }, titel, burger), kontoWahl, liste, mehr);
   blaettere(false);

@@ -1003,6 +1003,7 @@ body.kamerafahrt #menueTint { background: linear-gradient(90deg, rgba(10, 14, 20
 #hauptmenue.an { opacity: 1; transform: none; }
 #hauptmenue.weit { width: min(560px, 100vw); background: #0b1016e6; }
 #hauptmenue h1 { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: 0.06em; color: #e10600; text-shadow: 0 2px 12px #0008; }
+#hauptmenue h1 svg { vertical-align: -0.12em; margin-right: 0.4em; }
 #hauptmenue .menueKopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 #hauptmenue .menueListe { display: grid; gap: 6px; }
 #hauptmenue .menueListe[hidden], #hauptmenue .kontoWahl[hidden], #hauptmenue .menueMehr[hidden], #hauptmenue .menueKacheln button[hidden] { display: none; }
