@@ -544,6 +544,7 @@ input, textarea, select { -webkit-user-select: text; user-select: text; }
 .kontoInhalt button:not(.kontoZu) { padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: #ffffff14; color: var(--text); font-size: 13px; cursor: pointer; }
 .kontoInhalt button:not(.kontoZu):hover { background: #ffffff26; }
 .kontoInhalt button.primaer { background: var(--accent); border-color: var(--accent); color: #2a1700; font-weight: 600; }
+.kontoInhalt button.primaer:not(.kontoZu):hover { background: #ffc66e; }
 .kontoInhalt button.link { border: 0; background: none; color: var(--accent); padding: 4px 2px; }
 .kontoInhalt button:disabled { opacity: 0.6; cursor: wait; }
 .kontoLinks { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; }

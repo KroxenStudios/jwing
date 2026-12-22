@@ -1,5 +1,6 @@
 
 import { NAMEN, bereinigeLook } from "./look.js";
+import { kroxKonto } from "./krox-konto.js";
 
 const L = (de, en) => (window.WG ? WG.L(de, en) : de);
 const LOOK_FELDER = ["kleidung", "frisur", "haar", "haut", "koerper", "mund"];
@@ -33,7 +34,11 @@ const store = {
   del: k => { try { localStorage.removeItem(k); } catch {} }
 };
 
+const zugang = kroxKonto({ client: "junkwing", basis: BASE, token: () => store.get(TOKEN_KEY) });
+
 const FEHLER = {
+  faktor_noetig: ["Dafür brauchst du kurz deinen zweiten Faktor.", "This briefly needs your second factor."],
+  passwort_noetig: ["Du bist per Anklopfen angemeldet. Dafür braucht es dein Passwort.", "You signed in by knocking. This needs your password."],
   login_falsch: ["Benutzername oder Passwort falsch.", "Wrong username or password."],
   zu_viele_versuche: ["Zu viele Versuche. Bitte später erneut probieren.", "Too many attempts. Please try again later."],
   name_vergeben: ["Dieser Benutzername ist schon vergeben.", "This username is already taken."],
@@ -116,22 +121,13 @@ async function anfrage(method, pfad, body, token = store.get(TOKEN_KEY)) {
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    if (res.status === 401 && token && pfad !== "/login" && pfad !== "/recover" && pfad !== "/password" && pfad !== "/delete") abmelden(false);
+    if (res.status === 401 && token) abmelden(false);
     const err = new Error(data.error || "fehler");
     err.status = res.status;
     err.data = data;
     throw err;
   }
   return data;
-}
-
-async function schluessel(passwort, benutzer) {
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(passwort), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits(
-    { name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode("krox-accounts-v1:" + benutzer.toLowerCase()), iterations: 310000 },
-    key, 256
-  );
-  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
 
 function lokalesProfil() {
@@ -171,6 +167,7 @@ let garage = [];
 let seite = false;
 let meinProfil = { bio: "", created: 0 };
 let freundeSet = new Set();
+let klopft = false;
 
 let blockiertSet = new Set();
 
@@ -253,6 +250,25 @@ async function nachAnmeldung(daten, frisch) {
   return abgleichen(frisch);
 }
 
+async function ankommen() {
+  try {
+    const d = await zugang.rueckkehr();
+    if (!d) return false;
+    store.del(REF_KEY);
+    if (!await nachAnmeldung(d, !d.neu) && neuLaden) location.reload();
+    return true;
+  } catch (e) {
+    hinweis = fehlerText(e.message);
+    hinweisArt = "fehler";
+    return false;
+  }
+}
+
+function zurAnmeldung(eig = {}) {
+  window.LADE?.merke();
+  return zugang.anmelden({ ref: store.get(REF_KEY) || "", sprache: window.WG?.lang || "", ...eig });
+}
+
 async function abgleichen(frisch = false) {
   let me;
   try {
@@ -267,6 +283,7 @@ async function abgleichen(frisch = false) {
   ladeBlockiert();
   verwalter = !!me.admin;
   verwalter ? store.set("krox-admin", "1") : store.del("krox-admin");
+  klopft = !!me.klopft;
   garage = me.garage.filter(g => g.slot !== "auto");
   aktualisiereKnopf();
 
@@ -332,10 +349,8 @@ function el(tag, props = {}, ...kinder) {
   return e;
 }
 
-let modus = "login";
 let hinweis = "";
 let hinweisArt = "";
-let code = null;
 
 function zeige() {
   inhalt.replaceChildren();
@@ -348,8 +363,7 @@ function zeige() {
       el("button", { type: "button", textContent: L("Verstanden", "Got it"), onclick: () => { try { sessionStorage.removeItem(WARN_KEY); } catch {} zeige(); } })));
   }
 
-  if (code) zeigeCode();
-  else if (angemeldet()) zeigeKonto();
+  if (angemeldet()) zeigeKonto();
   else zeigeFormular();
   if (!seite) inhalt.append(el("p", { class: "seitenFuss" }, el("a", { href: "datenschutz.html", target: "_blank", rel: "noopener", textContent: L("Datenschutz", "Privacy") }), " · ", el("a", { href: "lizenzen.html", target: "_blank", rel: "noopener", textContent: L("Lizenzen", "Licences") })));
 }
@@ -402,88 +416,20 @@ function charakterBox() {
 }
 
 function zeigeFormular() {
-  const titel = { login: L("Anmelden", "Sign in"), register: L("Konto erstellen", "Create account"), recover: L("Passwort zurücksetzen", "Reset password") }[modus];
-  const name = el("input", { type: "text", name: "username", autocomplete: "username", maxLength: 20, required: true, placeholder: L("Benutzername", "Username"), autocapitalize: "none", spellcheck: false });
-  const pw = el("input", { type: "password", name: "password", autocomplete: modus === "login" ? "current-password" : "new-password", required: true, minLength: modus === "login" ? 1 : 8, placeholder: modus === "recover" ? L("Neues Passwort", "New password") : L("Passwort", "Password") });
-  const felder = [name];
-  let rec = null, pw2 = null;
-  if (modus === "recover") {
-    rec = el("input", { type: "text", name: "recovery", autocomplete: "off", required: true, placeholder: L("Wiederherstellungscode", "Recovery code"), spellcheck: false });
-    felder.push(rec);
-  }
-  felder.push(pw);
-  if (modus !== "login") {
-    pw2 = el("input", { type: "password", autocomplete: "new-password", required: true, minLength: 8, placeholder: L("Passwort wiederholen", "Repeat password") });
-    felder.push(pw2);
-  }
-  let werber = null;
-  if (modus === "register") {
-    werber = el("input", { type: "text", name: "ref", autocomplete: "off", maxLength: 12, value: store.get(REF_KEY) || "", placeholder: L("Einladungscode (freiwillig)", "Invite code (optional)"), autocapitalize: "characters", spellcheck: false });
-    felder.push(werber);
-  }
-  const absenden = el("button", { type: "submit", class: "primaer", textContent: titel });
-  const form = el("form", {
-    class: "kontoForm",
-    onsubmit: async e => {
-      e.preventDefault();
-      const u = name.value.trim().toLowerCase();
-      if (pw2 && pw.value !== pw2.value) return setzeHinweis(L("Die Passwörter stimmen nicht überein.", "The passwords do not match."));
-      if (pw2 && pw.value.length < 8) return setzeHinweis(L("Das Passwort braucht mindestens 8 Zeichen.", "The password needs at least 8 characters."));
-      absenden.disabled = true;
-      absenden.textContent = L("Einen Moment …", "One moment …");
-      try {
-        const key = await schluessel(pw.value, u);
-        if (modus === "login") {
-          const d = await anfrage("POST", "/login", { username: u, key }, null);
-          hinweis = "";
-          if (await nachAnmeldung(d, true)) return;
-        } else if (modus === "register") {
-          const d = await anfrage("POST", "/register", { username: u, key, ref: werber.value.trim() || undefined }, null);
-          code = d.recovery;
-          hinweis = "";
-          await nachAnmeldung(d, false);
-        } else {
-          const d = await anfrage("POST", "/recover", { username: u, recovery: rec.value, newKey: key }, null);
-          code = d.recovery;
-          hinweis = "";
-          if (await nachAnmeldung(d, true)) return;
-        }
-        if (!code && neuLaden) return location.reload();
-        zeige();
-      } catch (err) {
-        setzeHinweis(err.message === "netz" ? fehlerText("") : fehlerText(err.message, err.data));
-      }
-    }
-  }, ...felder, absenden);
-
-  const wechsel = (m, text) => el("button", { type: "button", class: "link", textContent: text, onclick: () => { modus = m; hinweis = ""; zeige(); } });
   inhalt.append(
-    el("h2", { textContent: titel }),
-    el("p", { class: "kontoInfo", textContent: modus === "login"
-      ? L("Ein Konto ist freiwillig. Es speichert Name, Farbe, Einstellungen und deine Fahrzeuge, damit du sie auf jedem Gerät nutzen kannst.", "An account is optional. It stores your name, colour, settings and vehicles so you can use them on any device.")
-      : modus === "register"
-        ? L("Keine E-Mail nötig. Du bekommst einen Wiederherstellungscode – bewahre ihn gut auf, sonst ist das Konto bei vergessenem Passwort verloren.", "No email needed. You will get a recovery code – keep it safe, or the account is lost if you forget the password.")
-        : L("Gib deinen Benutzernamen und den Wiederherstellungscode ein und wähle ein neues Passwort.", "Enter your username and recovery code, then choose a new password.") }),
-    meldung(), form,
-    el("div", { class: "kontoLinks" },
-      ...(modus === "login"
-        ? [wechsel("register", L("Neues Konto erstellen", "Create an account")), wechsel("recover", L("Passwort vergessen?", "Forgot password?"))]
-        : [wechsel("login", L("Zurück zur Anmeldung", "Back to sign in"))])),
+    el("h2", { textContent: L("Anmelden", "Sign in") }),
+    el("p", { class: "kontoInfo", textContent: L("Ein Konto ist freiwillig. Es speichert Name, Farbe, Einstellungen und deine Fahrzeuge, damit du sie auf jedem Gerät nutzen kannst. Es gilt auch im Messenger und in unseren anderen Spielen.", "An account is optional. It stores your name, colour, settings and vehicles so you can use them on any device. It also works in Messenger and our other games.") }),
+    meldung(),
+    el("div", { class: "kontoForm" },
+      el("button", { type: "button", class: "primaer", textContent: L("Mit KroxenStudios-Konto anmelden", "Sign in with KroxenStudios account"), onclick: () => zurAnmeldung() }),
+      el("button", { type: "button", textContent: L("Neues Konto erstellen", "Create an account"), onclick: () => zurAnmeldung({ neu: true }) })),
     charakterBox()
   );
 }
 
-function zeigeCode() {
-  const kopieren = el("button", { type: "button", textContent: L("Kopieren", "Copy"), onclick: async () => {
-    try { await navigator.clipboard.writeText(code); kopieren.textContent = L("Kopiert ✓", "Copied ✓"); } catch {}
-  } });
-  inhalt.append(
-    el("h2", { textContent: L("Dein Wiederherstellungscode", "Your recovery code") }),
-    el("p", { class: "kontoInfo", textContent: L("Schreibe ihn auf oder speichere ihn im Passwortmanager. Er wird nur jetzt angezeigt. Wer ihn hat, kann das Passwort zurücksetzen.", "Write it down or save it in a password manager. It is shown only now. Anyone who has it can reset the password.") }),
-    el("div", { class: "kontoCode", textContent: code }),
-    el("div", { class: "kontoLinks" }, kopieren,
-      el("button", { type: "button", class: "primaer", textContent: L("Ich habe ihn gesichert", "I have saved it"), onclick: () => { code = null; if (neuLaden) location.reload(); else zeige(); } }))
-  );
+function klopfHinweis() {
+  return klopft ? el("div", { class: "kontoMeldung fehler", role: "alert" }, L("Jemand klopft an deinem Konto an. ", "Someone is knocking at your account. "),
+    el("a", { href: zugang.seite, target: "_blank", rel: "noopener", textContent: L("Ansehen", "View") })) : "";
 }
 
 const sterneText = (avg, n) => (n ? `★ ${avg.toFixed(1)} (${n})` : L("noch keine Bewertung", "no ratings yet"));
@@ -609,36 +555,13 @@ function zeigeKonto() {
     } catch (err) { setzeHinweis(fehlerText(err.message)); }
   } }, nameFeld, el("button", { type: "submit", textContent: L("Aktuelles Fahrzeug speichern", "Save current vehicle") }));
 
-  const passwortAendern = async () => {
-    const u = store.get(USER_KEY);
-    const alt = prompt(L("Aktuelles Passwort:", "Current password:"));
-    if (!alt) return;
-    const rec = prompt(L("Wiederherstellungscode (ohne E-Mail-Versand schützt er zusätzlich zum Passwort):", "Recovery code (there is no email reset, so it protects the account in addition to the password):"));
-    if (!rec) return;
-    const neu = prompt(L("Neues Passwort (mindestens 8 Zeichen):", "New password (at least 8 characters):"));
-    if (!neu) return;
-    if (neu.length < 8) return setzeHinweis(L("Das Passwort braucht mindestens 8 Zeichen.", "The password needs at least 8 characters."));
-    try {
-      await anfrage("POST", "/password", { key: await schluessel(alt, u), newKey: await schluessel(neu, u), recovery: rec });
-      setzeHinweis(L("Passwort geändert. Andere Geräte wurden abgemeldet.", "Password changed. Other devices were signed out."), "ok");
-    } catch (e) { setzeHinweis(fehlerText(e.message)); }
-  };
-  const kontoLoeschen = async () => {
-    const u = store.get(USER_KEY);
-    const pw = prompt(L("Konto endgültig löschen? Zur Bestätigung Passwort eingeben:", "Delete the account permanently? Enter your password to confirm:"));
-    if (!pw) return;
-    try {
-      await anfrage("POST", "/delete", { key: await schluessel(pw, u) });
-      abmelden(false);
-      setzeHinweis(L("Das Konto wurde gelöscht.", "The account was deleted."), "ok");
-    } catch (e) { setzeHinweis(fehlerText(e.message)); }
-  };
-
   inhalt.append(
     el("h2", { textContent: `${store.get(USER_KEY) || ""}` }),
     seite ? "" : chatZugang(),
     el("p", { class: "kontoInfo", textContent: L("Name, Farbe, Einstellungen und das zuletzt gebaute Fahrzeug werden automatisch synchronisiert.", "Name, colour, settings and your latest build sync automatically.") }),
     meldung(),
+    klopfHinweis(),
+    el("a", { class: "kontoSeite", href: zugang.seite, target: "_blank", rel: "noopener", textContent: L("Sicherheit: Passwort, zweiter Faktor, Geräte, Löschen →", "Security: password, second factor, devices, deletion →") }),
     seite ? "" : el("a", { class: "kontoSeite", href: "konto.html", textContent: L("Konto verwalten: Profil, Freunde, Fahrzeuge →", "Manage account: profile, friends, vehicles →") }),
     (seite && verwalter) ? el("a", { class: "kontoSeite", href: BASE + "/moderation/", target: "_blank", rel: "noopener", textContent: L("Moderation öffnen →", "Open moderation →") }) : "",
     ...(seite ? [profilBox(), freundeBox(), blockBox(), fahrzeugeBox()] : []),
@@ -646,8 +569,6 @@ function zeigeKonto() {
     streakBox(),
     el("h3", { textContent: L("Garage", "Garage") }), liste, speichern,
     el("div", { class: "kontoLinks" },
-      el("button", { type: "button", class: "link", textContent: L("Passwort ändern", "Change password"), onclick: passwortAendern }),
-      el("button", { type: "button", class: "link", textContent: L("Konto löschen", "Delete account"), onclick: kontoLoeschen }),
       el("button", { type: "button", textContent: L("Abmelden", "Sign out"), onclick: () => abmelden() }))
   );
 }
@@ -717,7 +638,10 @@ function einbetten(container) {
   inhalt = container;
   dialog = { open: true, close: () => { location.href = "index.html"; } };
   zeige();
-  if (angemeldet()) abgleichen(false).then(() => { if (angemeldet()) zeige(); });
+  ankommen().then(async da => {
+    if (!da && angemeldet()) await abgleichen(false);
+    zeige();
+  });
 }
 
 export const Konto = {
@@ -732,12 +656,19 @@ export const Konto = {
     hooks = h;
     baueOberflaeche();
     pflichtPruefen();
-    if (angemeldet()) anmeldeTag().then(() => abgleichen(false));
+    ankommen().then(async da => {
+      if (angemeldet()) await anmeldeTag();
+      if (da) return;
+      if (angemeldet()) return abgleichen(false);
+      if (hinweis) knopf?.click();
+    });
+    zugang.zaehlen({ version: pflicht ? "desktop" : "web", beiKlopfen: () => { klopft = true; hooks.meldung?.(L("Jemand klopft an deinem Konto an. Öffne das Konto-Fenster.", "Someone is knocking at your account. Open the account window."), 12000); } });
   },
   stand,
   standSetzen,
   paketWarnung: fehlend => { if (fehlend?.length) hooks.paketWarnung?.(fehlend); },
   anmeldeTag,
+  hochstufen: () => zurAnmeldung({ stufe: 2 }),
   hatPaket: id => stand.owned.has(id),
   refCode: () => store.get(REF_KEY),
   planGeaendert: planSpeichern,

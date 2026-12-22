@@ -16,6 +16,8 @@ const fehlerTexte = {
   partner_unbekannt: ["Diesen Nutzer findet der Chat nicht.", "The chat cannot find that user."],
   zu_viele_chats: ["Zu viele offene Chats.", "Too many open chats."],
   konten_fehler: ["Konten-Dienst gerade nicht erreichbar.", "Account service unavailable right now."],
+  faktor_noetig: ["Der Chat braucht auf diesem Gerät einmal deinen zweiten Faktor.", "Chat needs your second factor once on this device."],
+  passwort_noetig: ["Der Chat braucht dein Passwort, Anklopfen reicht nicht.", "Chat needs your password, knocking is not enough."],
   anmelden: ["Chat-Anmeldung fehlgeschlagen, bitte neu laden.", "Chat sign-in failed, please reload."],
   netz: ["Keine Verbindung zum Chat.", "No connection to the chat."],
 };
@@ -28,7 +30,7 @@ export function startMessenger({ konto, raum, wechseln }) {
   let tok = null;
   try { tok = localStorage.getItem(TOKEN); } catch {}
   let ws = null, wsVersuch = 0, wsTimer = null, pingTimer = null, letzterRaum = undefined;
-  let freunde = [], chats = [], online = {}, aktiv = null, letzteId = 0, meineId = null, sperreBis = 0;
+  let freunde = [], chats = [], online = {}, aktiv = null, letzteId = 0, meineId = null, sperreBis = 0, huerde = null;
   let ansicht = "liste";
 
   const knopf = el("button", { type: "button", id: "chatBtn", title: L("Nachrichten an Freunde", "Messages to friends"), onclick: () => umschalten() });
@@ -51,7 +53,7 @@ export function startMessenger({ konto, raum, wechseln }) {
   beschriftung();
 
   async function ticketHolen() {
-    if (!konto.angemeldet() || Date.now() < sperreBis) return false;
+    if (!konto.angemeldet() || huerde || Date.now() < sperreBis) return false;
     try {
       const t = (await konto.anfrage("POST", "/sso", { ziel: "messenger" })).ticket;
       const r = await fetch(BASIS + "/api/sso", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ticket: t }) });
@@ -59,7 +61,11 @@ export function startMessenger({ konto, raum, wechseln }) {
       tok = (await r.json()).token;
       try { localStorage.setItem(TOKEN, tok); } catch {}
       return true;
-    } catch { sperreBis = Date.now() + 30000; return false; }
+    } catch (e) {
+      if (e.message === "faktor_noetig" || e.message === "passwort_noetig") huerde = e.message;
+      sperreBis = Date.now() + 30000;
+      return false;
+    }
   }
 
   async function api(methode, pfad, daten, nochmal = true) {
@@ -169,6 +175,12 @@ export function startMessenger({ konto, raum, wechseln }) {
     else oeffnen();
   }
 
+  function zeigeHuerde() {
+    inhalt.replaceChildren(zu(), el("h2", { textContent: L("Nachrichten", "Messages") }), el("p", { class: "kontoInfo", textContent: fehlerText(huerde) }),
+      el("button", { type: "button", class: "primaer", textContent: L("Bestätigen", "Confirm"), onclick: () => konto.hochstufen() }));
+    if (!dialog.open) dialog.show();
+  }
+
   async function oeffnen(chatId) {
     if (!konto.angemeldet()) {
       inhalt.replaceChildren(zu(), el("h2", { textContent: L("Nachrichten", "Messages") }), el("p", { class: "kontoInfo", textContent: L("Melde dich an, um mit Freunden zu schreiben.", "Log in to message your friends.") }));
@@ -178,6 +190,7 @@ export function startMessenger({ konto, raum, wechseln }) {
     if (chatId) {
       if (!dialog.open) dialog.show();
       if (!tok) await ticketHolen();
+      if (huerde) return zeigeHuerde();
       verbinden();
       await zeigeChat(chatId, null);
       return;
@@ -186,6 +199,7 @@ export function startMessenger({ konto, raum, wechseln }) {
     zeigeListe();
     if (!dialog.open) dialog.show();
     if (!tok) await ticketHolen();
+    if (huerde) return zeigeHuerde();
     verbinden();
     await Promise.all([ladeFreunde(true), ladeChats()]);
     if (ansicht === "liste" && dialog.open) zeigeListe();
