@@ -54,5 +54,5 @@ export function kroxKonto({ client, basis = "https://krox-accounts.kroxenstudios
     melde(true);
   }
 
-  return { anmelden, rueckkehr, zaehlen, seite: basis + "/konto/" };
+  return { anmelden, rueckkehr, zaehlen, seite: `${basis}/konto/?${new URLSearchParams({ von: client, her: location.origin })}` };
 }
