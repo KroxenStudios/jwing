@@ -58,6 +58,7 @@ import { ebneGrundstuecke, baueGrundstuecke, baueWeltAssets } from "./grundstuec
 import { erzeugeWeltEditor } from "./welteditor.js";
 import { holeGelaende, holeKarte, sichereKarte as sichereWelt, kartenStaende } from "./weltdienst.js";
 import { erzeugeEinstellungen } from "./einstellungen.js";
+import { erzeugeGrafikWahl } from "./grafik.js";
 import { baueGewaesser, gewaesserTakt, tauchDunst } from "./gewaesserbild.js";
 import { baueStrassen } from "./strassenbild.js";
 import { ebneStrassen } from "./strassenebene.js";
@@ -348,9 +349,9 @@ game.prepend(renderer.domElement);
 const canvas = renderer.domElement;
 const entwickle = erzeugeAbzug(renderer);
 
-const hemi = new THREE.HemisphereLight(0xcfeaff, 0x5a5f55, 1.6);
+const hemi = new THREE.HemisphereLight(0xbcd6ff, 0x625446, 1.35);
 scene.add(hemi);
-const sonne = new THREE.DirectionalLight(0xfff0d2, 2.6);
+const sonne = new THREE.DirectionalLight(0xffebcc, 2.95);
 sonne.castShadow = true;
 sonne.shadow.mapSize.set(2048, 2048);
 Object.assign(sonne.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 });
@@ -358,6 +359,7 @@ sonne.shadow.camera.updateProjectionMatrix();
 sonne.shadow.bias = -0.0004;
 sonne.shadow.normalBias = 0.03;
 scene.add(sonne, sonne.target);
+const GRAFIK = erzeugeGrafikWahl({ renderer, sonne, nachGroesse: () => dispatchEvent(new Event("resize")) });
 
 const himmel = erzeugeHimmel();
 scene.add(himmel.mesh);
@@ -372,10 +374,10 @@ schattenAufAlles();
 const wolken = erzeugeWolken(scene, { dicht: !matchMedia("(pointer: coarse)").matches });
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-const nebelFarbe = new THREE.Color("#cdebf5"), hochDunst = new THREE.Color("#4d8ceb"), wattig = new THREE.Color("#dfe6ef");
+const nebelFarbe = new THREE.Color("#d3e4e8"), hochDunst = new THREE.Color("#4d8ceb"), wattig = new THREE.Color("#dfe6ef");
 const sonnenWinkel = new THREE.Vector3(-18, 34, 14).normalize();
 const nachtDunst = new THREE.Color("#03060d"), mondRichtung = new THREE.Vector3(), lichtRichtung = new THREE.Vector3();
-const SONNE_WARM = new THREE.Color(0xfff0d2), MONDLICHT = new THREE.Color(0x8fa8d8), ABENDLICHT = new THREE.Color(0xff9a55);
+const SONNE_WARM = new THREE.Color(0xffebcc), MONDLICHT = new THREE.Color(0x8fa8d8), ABENDLICHT = new THREE.Color(0xff9a55);
 const STRAHLER = new THREE.Color(0xfff3dc), STRAHLER_AUS = new THREE.Vector3(0.35, 0.85, 0.4).normalize();
 let zeitVersatz = 0;
 let tagAnteil = 1;
@@ -396,8 +398,8 @@ function aktualisiereHimmel(dt) {
   sonnenWinkel.fromArray(FLUG.an() ? FLUG.sonne : sonnenStand(Date.now() + zeitVersatz));
   tagAnteil = smooth(-0.12, 0.2, sonnenWinkel.y);
   scene.fog.color.copy(nebelFarbe).lerp(hochDunst, raum).lerp(nachtDunst, 1 - Math.max(tagAnteil, raum * 0.5));
-  scene.fog.near = fort ? 4e7 : 150 + h * 1.2;
-  scene.fog.far = fort ? 5e7 : 1300 + h * 5;
+  scene.fog.near = fort ? 4e7 : 95 + h * 1.2;
+  scene.fog.far = fort ? 5e7 : 1150 + h * 5;
   const lufthuelle = drueben?.art === "fest" ? drueben.atmosphaere : null;
   const duenn = lufthuelle ? lufthuelle.dichte * Math.exp(-h / 9000) : 0;
   if (duenn > 0.02) {
@@ -432,12 +434,12 @@ function aktualisiereHimmel(dt) {
   bodenBild.takt(camera);
   mondRichtung.copy(weltenBild.folge(camera, sonnenWinkel, tagAnteil * (1 - raum)));
   const direkt = Math.max(smooth(-0.03, 0.18, sonnenWinkel.y), raum);
-  hemi.intensity = 1.6 * (1 - 0.7 * raum) * (0.025 + 0.975 * Math.max(tagAnteil, raum * 0.35));
+  hemi.intensity = 1.35 * (1 - 0.7 * raum) * (0.025 + 0.975 * Math.max(tagAnteil, raum * 0.35));
   if (drueben) hemi.intensity = (drueben.atmosphaere ? 0.3 : 0.12) + 0.75 * Math.max(0, sonnenWinkel.y);
   if (direkt > 0.004) {
     lichtRichtung.copy(sonnenWinkel);
     sonne.color.copy(ABENDLICHT).lerp(SONNE_WARM, Math.max(smooth(0.05, 0.4, sonnenWinkel.y), raum));
-    sonne.intensity = 2.6 * direkt;
+    sonne.intensity = 2.95 * direkt;
   } else {
     lichtRichtung.copy(mondRichtung);
     sonne.color.copy(MONDLICHT);
@@ -1274,7 +1276,7 @@ function setzeFigurInSitz(figur, grafik, standort) {
 
 function baueBauansicht() {
   entferneGrafik(bauGrafik);
-  bauGrafik = fahrzeugGrafik(plan, { koerperFarben, einzeln: true });
+  bauGrafik = GRAFIK.umrande(fahrzeugGrafik(plan, { koerperFarben, einzeln: true }), "bau");
   for (const g of bauGrafik.groups) scene.add(g);
   stelleAuf(bauGrafik, lotBasis(meinLot, BAU.bodenAbstand(plan)));
   inspAuswahl = inspAuswahl.filter(i => plan.parts[i]);
@@ -3318,7 +3320,7 @@ function erzeugeEigenes() {
     const d = start.dreh || { x: 0, y: 0, z: 0, w: 1 };
     meinFahrzeug.serverStart = { basis: start.basis.toArray().map(v => Math.round(v * 1000) / 1000), dreh: [d.x, d.y, d.z, d.w] };
   }
-  meineGrafik = fahrzeugGrafik(plan, { ana: meinFahrzeug.ana });
+  meineGrafik = GRAFIK.umrande(fahrzeugGrafik(plan, { ana: meinFahrzeug.ana }), "eigen");
   for (const g of meineGrafik.groups) scene.add(g);
   if (ichSitz && ichSitz.o === "ich") {
     const s = meineGrafik.sitze.find(x => x.index === ichSitz.i) || meineGrafik.sitze[0];
@@ -3741,7 +3743,7 @@ function zeigeNpcs() {
   for (const v of liste) {
     let g = npcGrafiken.get(v);
     if (!g) {
-      g = fahrzeugGrafik(npcPlan(), { ana: v.ana });
+      g = GRAFIK.umrande(fahrzeugGrafik(npcPlan(), { ana: v.ana }), "andere");
       for (const gr of g.groups) scene.add(gr);
       npcGrafiken.set(v, g);
     }
@@ -5295,7 +5297,7 @@ function baueAnderen(r) {
   const fahr = r.m === "fahr";
   const lift = fahr ? BAU.bodenAbstand(r.plan, BAU.RAD_TIEFE) : BAU.bodenAbstand(r.plan);
   const basis = lotBasis(r.lot, lift);
-  r.grafik = fahrzeugGrafik(r.plan);
+  r.grafik = GRAFIK.umrande(fahrzeugGrafik(r.plan), "andere");
   for (const g of r.grafik.groups) scene.add(g);
   stelleAuf(r.grafik, basis);
   r.kin = PH.erzeugeFahrzeug(RAPIER, world, r.plan, { basis: basis.toArray(), kinematisch: true, spielerId: r.id });
@@ -6191,7 +6193,20 @@ function wechsleBauort() {
   baueBauansicht();
   if (modus === "fahr") erzeugeEigenes();
 }
+function probeAufbau() {
+  const blick = camera.getWorldDirection(new THREE.Vector3()).setY(0).normalize();
+  const quer = new THREE.Vector3(-blick.z, 0, blick.x);
+  const gaeste = [-2, -1, 0, 1, 2, 3].map(k => {
+    const g = GRAFIK.umrande(fahrzeugGrafik(plan), "andere");
+    const ort = camera.position.clone().addScaledVector(blick, 11 + (k & 1) * 7).addScaledVector(quer, k * 3.4);
+    ort.y -= 2.5;
+    g.groups.forEach((teil, i) => { teil.position.fromArray(g.ana.bodies[i].ursprung).add(ort); scene.add(teil); });
+    return g;
+  });
+  return () => gaeste.forEach(g => g.groups.forEach(teil => { scene.remove(teil); entsorge(teil); }));
+}
 const EINSTELLUNGEN = erzeugeEinstellungen({
+  grafik: { ...GRAFIK, messen: fertig => GRAFIK.messen({ zeichne, aufbau: probeAufbau }, fertig) },
   ton: { stufe: () => TON.stufe(), setze: v => { TON.starte(); TON.setze(v); } },
   pvp: { an: () => pvpAn, schalte: schaltePvp },
   verbrauch: { an: () => verbrauchAn, schalte: schalteVerbrauch },

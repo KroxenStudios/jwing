@@ -1149,6 +1149,7 @@ export function aktualisiereNamen(t) {
 
 export function entsorge(obj) {
   obj.traverse(o => {
+    if (o.userData.kante && o.geometry.isInstancedBufferGeometry) o.geometry.dispose();
     if (o.isSprite) {
       o.material.map?.dispose();
       o.material.dispose();

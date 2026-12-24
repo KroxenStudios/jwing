@@ -1,3 +1,5 @@
+import { STUFEN } from "./grafik.js";
+
 const L = (de, en) => (window.WG ? WG.L(de, en) : de);
 
 const teil = (marke, inhalt = "", klasse = "") => {
@@ -6,7 +8,7 @@ const teil = (marke, inhalt = "", klasse = "") => {
   return k;
 };
 
-export function erzeugeEinstellungen({ ton, pvp, verbrauch, lenkung, hilfe, konto, sprache, beimSchliessen }) {
+export function erzeugeEinstellungen({ ton, pvp, verbrauch, lenkung, grafik, hilfe, konto, sprache, beimSchliessen }) {
   const seite = teil("section", "", "einstSeite");
   seite.id = "einstellungen";
   seite.setAttribute("role", "dialog");
@@ -40,6 +42,11 @@ export function erzeugeEinstellungen({ ton, pvp, verbrauch, lenkung, hilfe, kont
         zeile(L("Treibstoffverbrauch", "Fuel use"), L("Aus: der Tank bleibt voll.", "Off: the tank stays full."), ...schalter(verbrauch.an(), verbrauch.schalte)),
         zeile(L("Lenkträgheit", "Steering inertia"), L("Wie schnell die Räder einlenken. Hoch: A/D lenken sanft ein statt sofort voll.", "How fast the wheels turn in. High: A/D steer in smoothly instead of snapping to full lock."),
           ...[["hoch", L("Hoch", "High")], ["mittel", L("Mittel", "Medium")], ["direkt", L("Direkt", "Direct")]].map(([wert, name]) => knopf(name, () => lenkung.setze(wert), lenkung.stufe() === wert)))),
+      gruppe(L("Grafik", "Graphics"),
+        zeile(L("Stufe", "Level"), L("Jede Stufe enthält die darunter. Schlicht: ohne Schatten. Normal: Schatten, Kanten beim Bauen. Schön: Kanten am eigenen Fahrzeug. Voll: Kanten überall, feinste Schatten.", "Each level includes the one below. Plain: no shadows. Normal: shadows, edges while building. Nice: edges on your vehicle. Full: edges everywhere, finest shadows."),
+          ...STUFEN.map((s, i) => knopf(L(s.de, s.en), () => grafik.setze(i), grafik.stufe() === i))),
+        zeile(L("Benchmark", "Benchmark"), grafik.bericht() || L("Misst kurz dein Gerät und wählt die beste Stufe.", "Briefly measures your device and picks the best level."),
+          knopf(grafik.misst() ? L("Misst …", "Measuring …") : L("Messen", "Measure"), () => grafik.messen(() => { if (seite.isConnected) male(); })))),
       gruppe(L("Spielhilfe", "Help"),
         zeile(L("Kurz erklärt", "Quick guide"), L("Passend zu deinem Gerät und dem, was du gebaut hast.", "Matched to your device and what you built."), knopf(L("Öffnen", "Open"), hilfe), verweis)),
       gruppe(L("Allgemein", "General"),
