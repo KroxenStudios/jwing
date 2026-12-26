@@ -363,7 +363,7 @@ function zeige() {
 
   if (angemeldet()) zeigeKonto();
   else zeigeFormular();
-  inhalt.append(el("p", { class: "seitenFuss" }, el("a", { href: "datenschutz.html", target: "_blank", rel: "noopener", textContent: L("Datenschutz", "Privacy") }), " · ", el("a", { href: "lizenzen.html", target: "_blank", rel: "noopener", textContent: L("Lizenzen", "Licences") })));
+  inhalt.append(el("p", { class: "seitenFuss" }, el("a", { href: "privacy.html", target: "_blank", rel: "noopener", textContent: L("Datenschutz", "Privacy") }), " · ", el("a", { href: "lizenzen.html", target: "_blank", rel: "noopener", textContent: L("Lizenzen", "Licences") })));
 }
 
 function meldung() {
