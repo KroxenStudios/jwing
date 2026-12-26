@@ -81,6 +81,7 @@ export function startMenue({ L, konto, aktionen, bereit = true }) {
   kachel(L("Haus bauen", "Build a house"), L("Der Haus-Editor", "The house editor"), () => aktionen.hausBauen());
   const weltKnopf = kachel(L("Welt-Editor", "World editor"), L("Karte, Gelände, Straßen, Versionen", "Map, terrain, roads, versions"), () => aktionen.weltEditor?.());
   const dingKnopf = kachel(L("Item-Editor", "Item editor"), L("Gegenstände zeichnen", "Draw items"), () => aktionen.dingEditor?.());
+  kachel(L("Über das Spiel", "About the game"), L("Infos, Steuerung, Technik", "Info, controls, tech"), () => window.open("info/", "_blank", "noopener"));
   weltKnopf.hidden = dingKnopf.hidden = true;
   const mehr = el("section", { class: "menueMehr", hidden: true, "aria-label": L("Mehr", "More") }, kacheln);
 

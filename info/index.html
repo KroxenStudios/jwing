@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Junkwing: Fahrzeuge aus Teilen bauen, fahren, fliegen. Kostenlos im Browser. Infos, Steuerung und Technik.">
+  <meta name="theme-color" content="#0c1522">
+  <title>Junkwing – Infos</title>
+  <meta property="og:title" content="Junkwing">
+  <meta property="og:description" content="Build it, drive it, fly it. Free in your browser.">
+  <meta property="og:image" content="https://kroxenstudios.github.io/jwing/info/jw-day.webp">
+  <link rel="icon" type="image/png" href="../images/junkwing-logo.png">
+  <link rel="stylesheet" href="info.css">
+  <script src="../lang.js"></script>
+  <script src="info.js" type="module"></script>
+</head>
+<body>
+  <header>
+    <a class="marke" href="#ueberblick"><img src="../images/junkwing-logo.png" alt="Junkwing"></a>
+    <nav role="tablist" aria-label="Bereiche" data-en-aria="Sections">
+      <a role="tab" href="#ueberblick" data-en="Overview">Überblick</a>
+      <a role="tab" href="#teile" data-en="Parts">Teile</a>
+      <a role="tab" href="#hoehe" data-en="Altitude">Höhe</a>
+      <a role="tab" href="#steuerung" data-en="Controls">Steuerung</a>
+      <a role="tab" href="#modi" data-en="Play">Spielen</a>
+      <a role="tab" href="#technik" data-en="Tech">Technik</a>
+    </nav>
+    <button type="button" id="sprache">EN</button>
+    <a class="los" href="../" data-en="Play now">Jetzt spielen</a>
+  </header>
+
+  <main>
+    <section id="ueberblick" role="tabpanel">
+      <figure class="buehne">
+        <img id="bild" src="jw-day.webp" alt="" width="1920" height="1080">
+        <figcaption>
+          <h1 data-en="Build it from parts.<br>Then see if it flies.">Aus Teilen gebaut.<br>Ob es fliegt, zeigt sich.</h1>
+          <p id="bildtext"></p>
+        </figcaption>
+      </figure>
+      <div id="filmstreifen"></div>
+      <div class="spalten">
+        <p class="gross" data-en="A free multiplayer sandbox in the browser. No install, no account needed to start. What you build is what you drive: every part has weight, every wing can stall, every connection can break.">Ein kostenloser Sandkasten für mehrere Spieler, direkt im Browser. Keine Installation, zum Start kein Konto. Du fährst, was du gebaut hast: jedes Teil hat Gewicht, jede Tragfläche kann abreissen, jede Verbindung kann brechen.</p>
+        <ol>
+          <li data-en="Pick a template in the hangar, or start with an empty frame.">Vorlage im Hangar wählen oder leer anfangen.</li>
+          <li data-en="Place a seat, wheels and an engine.">Sitz, Räder und Motor setzen.</li>
+          <li data-en="<kbd>X</kbd> to get in, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> to drive, <kbd>C</kbd> for the view."><kbd>X</kbd> einsteigen, <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> fahren, <kbd>C</kbd> Ansicht.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="teile" role="tabpanel">
+      <h2 data-en="Parts">Teile</h2>
+      <p class="leise" data-en="Tap a part. Green holds, yellow hangs loose, red does not fit (the game shows this before you place).">Teil antippen. Im Spiel zeigt die Vorschau vor dem Setzen: grün hält, gelb ist lose, rot geht nicht.</p>
+      <div class="werkbank">
+        <div class="regal">
+          <input id="suche" type="search" placeholder="Teil suchen" data-en-placeholder="Search parts">
+          <div id="filter"></div>
+          <div id="kisten"></div>
+        </div>
+        <aside id="zettel" aria-live="polite"></aside>
+      </div>
+    </section>
+
+    <section id="hoehe" role="tabpanel">
+      <h2 data-en="What works how high">Was wie hoch noch geht</h2>
+      <p class="leise" data-en="Drag the altimeter.">Höhenmesser ziehen.</p>
+      <div id="himmel">
+        <output id="meter">0 m</output>
+        <input id="regler" type="range" min="0" max="9000" step="100" value="0" aria-label="Höhe in Metern" data-en-aria="Altitude in metres">
+        <p id="zone"></p>
+        <ul id="wirkung"></ul>
+      </div>
+    </section>
+
+    <section id="steuerung" role="tabpanel">
+      <h2 data-en="Controls">Steuerung</h2>
+      <div id="geraete" class="wahl"></div>
+      <table><tbody id="tasten"></tbody></table>
+      <p><a id="hilfelink" href="../hilfe.html" data-en-href="../help.html" data-en="Full game help">Ganze Spielhilfe</a></p>
+    </section>
+
+    <section id="modi" role="tabpanel">
+      <h2 data-en="Ways to play">Womit man die Zeit verbringt</h2>
+      <details open>
+        <summary data-en="Together">Zusammen</summary>
+        <p data-en="Up to 20 players per room, public and private rooms. Others see your vehicle live and can ride along. The hangar shows community vehicles, checked before they are published.">Bis zu 20 Spieler pro Raum, öffentliche und private Räume. Andere sehen dein Fahrzeug live und können mitfahren. Der Hangar zeigt Fahrzeuge der Community, vor der Veröffentlichung geprüft.</p>
+      </details>
+      <details>
+        <summary>Fight</summary>
+        <p data-en="Optional. Capture bases (30 seconds) and collect points. Hits and explosions destroy parts. Queue starts from four participants, NPC tanks fill empty slots. Own maps can be built and shared.">Freiwillig. Basen einnehmen (30 Sekunden) und Punkte sammeln. Treffer und Explosionen zerstören Teile. Ein Match startet ab vier Teilnehmern, NPC-Panzer füllen auf. Eigene Karten lassen sich bauen und teilen.</p>
+      </details>
+      <details>
+        <summary data-en="House and city">Haus und Stadt</summary>
+        <p data-en="Every player gets a plot. The house editor uses half-metre blocks, with doors, hidden walls, furniture and loot chests. Plus a city district with apartments, traffic, pedestrians and a race track.">Jeder bekommt ein Grundstück. Der Haus-Editor arbeitet mit Blöcken zu 0,5 m, mit Türen, Geheimwänden, Möbeln und Truhen. Dazu ein Stadtteil mit Wohnungen, Verkehr, Passanten und Rennstrecke.</p>
+      </details>
+      <details>
+        <summary>Coins</summary>
+        <p data-en="From playing, invites and gift codes. For packs, effects, apartments and permanent objects that keep your vehicle standing in the world.">Aus Spielen, Einladungen und Geschenkcodes. Für Pakete, Effekte, Wohnungen und Dauerobjekte, die dein Fahrzeug in der Welt stehen lassen.</p>
+      </details>
+    </section>
+
+    <section id="technik" role="tabpanel">
+      <h2 data-en="Tech and data">Technik und Daten</h2>
+      <dl>
+        <dt data-en="Graphics">Grafik</dt><dd>three.js (MIT)</dd>
+        <dt data-en="Physics">Physik</dt><dd data-en="Rapier (Apache-2.0). Each browser simulates its own vehicle and sends the position of its parts to the server.">Rapier (Apache-2.0). Jeder Browser rechnet sein eigenes Fahrzeug und schickt die Lage der Teile an den Server.</dd>
+        <dt>Server</dt><dd data-en="Cloudflare Workers for rooms, accounts and map. Not part of the public repository.">Cloudflare Workers für Räume, Konten und Karte. Nicht Teil des öffentlichen Repos.</dd>
+        <dt data-en="Sound">Ton</dt><dd data-en="Synthesized live, no audio files.">Wird live erzeugt, keine Audiodateien.</dd>
+        <dt data-en="Saving">Speichern</dt><dd data-en="Your build stays in the browser. An account adds saved vehicles, friends and messages.">Der Bauplan bleibt im Browser. Mit Konto kommen gespeicherte Fahrzeuge, Freunde und Nachrichten dazu.</dd>
+        <dt data-en="Languages">Sprachen</dt><dd data-en="German and English">Deutsch und Englisch</dd>
+        <dt data-en="Licence">Lizenz</dt><dd data-en="PolyForm Noncommercial 1.0.0. Source available, not open source: commercial use only on request.">PolyForm Noncommercial 1.0.0. Quellcode einsehbar, aber kein Open Source: kommerzielle Nutzung nur auf Anfrage.</dd>
+      </dl>
+      <ul class="wege">
+        <li><a href="https://github.com/KroxenStudios/jwing" data-en="Repository">Repository</a></li>
+        <li><a href="https://github.com/KroxenStudios/jwing/blob/main/haus-format.md" data-en="House file format">Haus-Format</a></li>
+        <li><a href="../datenschutz.html" data-en="Privacy">Datenschutz</a></li>
+        <li><a href="../lizenzen.html" data-en="Licences">Lizenzen</a></li>
+        <li><a href="https://kroxenstudios.github.io/about/">KroxenStudios</a></li>
+      </ul>
+    </section>
+  </main>
+</body>
+</html>
