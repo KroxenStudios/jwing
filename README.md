@@ -9,6 +9,10 @@
   &nbsp;·&nbsp;
   <a href="https://kroxenstudios.github.io/jwing/info/">Info</a>
   &nbsp;·&nbsp;
+  <a href="https://kroxenstudios.github.io/jwing/info/download/">Download</a>
+  &nbsp;·&nbsp;
+  <a href="https://kroxenstudios.github.io/jwing/privacy">Privacy</a>
+  &nbsp;·&nbsp;
   <a href="https://kroxenstudios.github.io/">About</a>
   &nbsp;·&nbsp;
 </p>
