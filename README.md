@@ -67,7 +67,7 @@ This repository is the public copy of the game as it is served on GitHub Pages. 
 
 ## Licence
 
-[PolyForm Noncommercial License 1.0.0](LICENSE). You may play, read, change and share Junkwing for noncommercial purposes (personal use, hobby projects, research, education, charities). Selling it, or using it to make money, is not covered, ask first. This is a source-available licence, not an open-source one.
+[GNU General Public License v3.0](LICENSE). You may play, read, change and share Junkwing, commercially too. If you pass on a changed version, it has to stay under the GPL with its source code available.
 
 Third-party libraries in `lib/` (three.js under MIT, Rapier under Apache-2.0) keep their own licences, see [`NOTICE`](NOTICE).
 
