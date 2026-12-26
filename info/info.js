@@ -103,26 +103,34 @@ for (const [id, [de, en]] of [["alle", ["Alle", "All"]], ...Object.entries(grupp
 $("#suche").oninput = auslegen;
 auslegen();
 
+const weich = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const stufen = [
+  [100000, "Weltraum. Keine Luft, schwerelos, Schub braucht Rakete oder Triebwerk.", "Space. No air, weightless, only rockets and thrusters push."],
+  [60000, "Die Schwerkraft blendet aus, der Himmel ist fast schwarz.", "Gravity fades out, the sky is nearly black."],
+  [30000, "Kaum noch Luft. Flügel tragen nur bei sehr hohem Tempo.", "Hardly any air. Wings only lift at very high speed."],
+  [8000, "Dünne Luft. Alles, was Luft braucht, lässt deutlich nach.", "Thin air. Everything that needs air gets clearly weaker."],
+  [0, "Über Gelände und Wolken. Die Luft nimmt langsam ab.", "Over terrain and clouds. The air slowly thins."],
+];
+
 function steigen() {
   const h = +$("#regler").value;
-  const oben = h > 7000, duenn = h > 3000;
-  $("#meter").textContent = `${h} m`;
-  $("#zone").textContent = oben ? L("Schwerelos, Sterne, unten die Erde.", "Weightless, stars, the earth below.")
-    : duenn ? L("Die Schwerkraft verschwindet, die Luft wird knapp.", "Gravity fades, air runs out.")
-    : L("Über Gelände und Wolken. Die Luft nimmt langsam ab.", "Over terrain and clouds. The air slowly thins.");
-  const luft = Math.max(0, 1 - h / 7000);
+  const luft = Math.exp(-h / 8500) * (1 - weich(70000, 100000, h));
+  $("#meter").textContent = h < 10000 ? `${h} m` : `${(h / 1000).toLocaleString(lang)} km`;
+  const [, de, en] = stufen.find(s => h >= s[0]);
+  $("#zone").textContent = L(de, en);
   $("#wirkung").replaceChildren(...[
     [L("Tragflächen und Ruder", "Wings and rudders"), luft],
     [L("Propeller", "Propeller"), luft],
     [L("Fallschirm", "Parachute"), luft],
-    [L("Schwerkraft", "Gravity"), Math.min(1, Math.max(0, (7000 - h) / 4000))],
+    [L("Schwerkraft", "Gravity"), 1 - weich(60000, 100000, h)],
     [L("Triebwerk und Rakete", "Thruster and rocket"), 1],
   ].map(([name, anteil]) => {
     const li = neu("li", name);
-    li.append(neu("meter", "", { value: anteil }));
+    const zahl = anteil > 0 && anteil < 0.01 ? "<1 %" : `${Math.round(anteil * 100)} %`;
+    li.append(neu("meter", "", { value: anteil }), neu("b", zahl));
     return li;
   }));
-  $("#himmel").style.setProperty("--tief", Math.min(1, h / 7500));
+  $("#himmel").style.setProperty("--tief", weich(0, 80000, h) ** 0.6);
 }
 $("#regler").oninput = steigen;
 steigen();
