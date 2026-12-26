@@ -79,6 +79,7 @@ export function startMenue({ L, konto, aktionen, bereit = true }) {
   kachel(L("Hangar", "Hangar"), L("Deine Fahrzeuge", "Your vehicles"), () => aktionen.hangar());
   kachel(L("Haus wählen", "Choose house"), L("Wo du wohnst", "Where you live"), () => aktionen.haus());
   kachel(L("Haus bauen", "Build a house"), L("Der Haus-Editor", "The house editor"), () => aktionen.hausBauen());
+  kachel(L("Datenschutz", "Privacy"), L("Was gespeichert wird", "What is stored"), () => window.open("privacy.html", "_blank", "noopener"));
   const weltKnopf = kachel(L("Welt-Editor", "World editor"), L("Karte, Gelände, Straßen, Versionen", "Map, terrain, roads, versions"), () => aktionen.weltEditor?.());
   const dingKnopf = kachel(L("Item-Editor", "Item editor"), L("Gegenstände zeichnen", "Draw items"), () => aktionen.dingEditor?.());
   kachel(L("Über das Spiel", "About the game"), L("Infos, Steuerung, Technik", "Info, controls, tech"), () => window.open("info/", "_blank", "noopener"));

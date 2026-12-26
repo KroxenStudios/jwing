@@ -69,6 +69,12 @@ dt { color: var(--matt); }
 .wege { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; }
 .wege a { display: block; padding: 9px 15px; border: 1px solid var(--linie); border-radius: 9px; text-decoration: none; }
 
+.holen { text-decoration: none; font-weight: 600; }
+footer { display: flex; justify-content: center; gap: 22px; padding: 18px; border-top: 1px solid var(--linie); font-size: 14px; }
+.paket { display: grid; gap: 6px; margin: 14px 0; padding: 18px; background: var(--blatt); border: 1px solid var(--linie); border-radius: 12px; }
+.paket a { justify-self: start; }
+.paket code { overflow-wrap: anywhere; font-size: 12px; color: var(--matt); }
+
 @media (max-width: 760px) {
   nav { order: 3; width: 100%; flex-wrap: wrap; }
   header { position: static; }
