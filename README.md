@@ -7,6 +7,8 @@
 <p align="center">
   <a href="https://kroxenstudios.github.io/jwing"><b>Play now</b></a>
   &nbsp;·&nbsp;
+  <a href="https://kroxenstudios.github.io/jwing/info/">Info</a>
+  &nbsp;·&nbsp;
   <a href="https://kroxenstudios.github.io/">About</a>
   &nbsp;·&nbsp;
 </p>
