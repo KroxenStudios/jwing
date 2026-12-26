@@ -85,3 +85,14 @@ footer { display: flex; justify-content: center; gap: 22px; padding: 18px; borde
   #teile { padding-bottom: 170px; }
   #filmstreifen span { display: none; }
 }
+
+.mappe { max-width: 860px; }
+.mappe h2 { margin-top: 44px; }
+.paketknopf { display: inline-block; padding: 11px 20px; background: var(--gelb); color: #2a1700; font-weight: 700; text-decoration: none; border-radius: 9px; }
+.vorlage h3 { margin: 22px 0 4px; font-size: 1rem; color: var(--matt); }
+article.vorlage p { margin: 0 0 10px; max-width: 70ch; }
+.bogen { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 14px; }
+.bogen figure { margin: 0; }
+.bogen img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 9px; }
+.bogen figcaption { padding-top: 5px; font-size: 14px; color: var(--matt); }
+.bogen.klein img { aspect-ratio: 2 / 1; object-fit: contain; padding: 14px; background: var(--blatt); }

@@ -11,6 +11,8 @@
   &nbsp;·&nbsp;
   <a href="https://kroxenstudios.github.io/jwing/info/download/">Download</a>
   &nbsp;·&nbsp;
+  <a href="https://kroxenstudios.github.io/jwing/info/presse/">Press Kit</a>
+  &nbsp;·&nbsp;
   <a href="https://kroxenstudios.github.io/jwing/privacy">Privacy</a>
   &nbsp;·&nbsp;
   <a href="https://kroxenstudios.github.io/">About</a>
