@@ -243,6 +243,8 @@ export function startRad({ konto }) {
   }
 
   window.addEventListener("krox-stand", () => { if (!stand && konto.angemeldet()) laden(); else anzeigen(); });
-  setTimeout(beimStart, 2500);
+  // öffnet das rad von selbst nach dem laden, vorerst aus
+  // setTimeout(beimStart, 2500);
+  setTimeout(laden, 2500);
   setInterval(() => { if (!dreht && konto.angemeldet() && (!stand || (!stand.available && Date.now() >= stand.bis))) laden(); }, 60000);
 }
