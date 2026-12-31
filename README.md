@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="https://github.com/KroxenStudios/jwing/blob/main/images/junkwing-logo.png" alt="Junkwing" width="320">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="images/junkwing-zug.svg">
+    <img src="images/junkwing-zug-dunkel.svg" alt="Junkwing" width="420">
+  </picture>
 </p>
 
 <h3 align="center">Build a vehicle out of parts. Drive it, fly it, or fight with it. Together with other players, in your browser.</h3>
