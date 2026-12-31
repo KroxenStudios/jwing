@@ -37,7 +37,7 @@ const imWeg = () =>
   unterwegs() ||
   document.visibilityState !== "visible" ||
   document.body.classList.contains("menue") ||
-  !!document.querySelector("dialog[open], .jwPopup");
+  !!document.querySelector("dialog[open], .jwPopup, [data-kanal]");
 
 let aufgeschoben = false;
 

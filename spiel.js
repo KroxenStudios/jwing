@@ -53,6 +53,7 @@ import { startKamerafahrt } from "./kamerafahrt.js";
 import { startEntwickler } from "./entwickler.js";
 import { startPopups, pruefeNachricht } from "./popups.js";
 import { startWerbung } from "./werbung.js";
+import { kanal } from "./kanal.js";
 import { wendeGelaendeAn, seeBei, bereinigeWelt } from "./weltplatz.js";
 import { ebneGrundstuecke, baueGrundstuecke, baueWeltAssets } from "./grundstuecke.js";
 import { erzeugeWeltEditor } from "./welteditor.js";
@@ -6147,6 +6148,11 @@ verbinde();
 Konto.start({ getPlan: () => BAU.kompakt(plan), setPlan: planAusKonto, paketWarnung, meldung });
 startPopups();
 startWerbung();
+kanal({
+  sprache: EN ? "en" : "de",
+  basis: Konto.basis,
+  frei: () => !!document.querySelector("#hauptmenue.an:not(.versteckt)") && document.querySelector("#splash")?.classList.contains("weg") !== false && !document.querySelector("#anmeldeFrage, #killSperre, dialog[open], .jwPopup")
+});
 startEntwickler({
   hud: $("#hud"),
   bild: () => { renderer.render(scene, camera); return renderer.domElement; },
