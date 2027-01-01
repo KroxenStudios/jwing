@@ -8,7 +8,7 @@ const PAUSE = "jw-werbung-pause";
 export function einladungsLink(code) {
   const u = new URL(
     location.protocol === "junkwing:"
-      ? "https://kroxenstudios.github.io/Junkwing/"
+      ? "https://kroxenstudios.github.io/jwing"
       : location.href
   );
 
