@@ -21,7 +21,7 @@ function showFrameNotice(message) {
   text.textContent = message;
 
   const link = document.createElement("a");
-  link.href = "https://kroxenstudios.github.io/Junkwing/";
+  link.href = "https://kroxenstudios.github.io/jwing";
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.textContent = "Open Junkwing in a new Window";
